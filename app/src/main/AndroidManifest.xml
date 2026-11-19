@@ -52,6 +52,12 @@
         <activity
             android:name=".customer.TheoDoiDonHangActivity"
             android:exported="false" />
+        <activity
+            android:name=".customer.HuyDonHangActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.LichSuDonHangDaHuyActivity"
+            android:exported="false" />
     </application>
 
 </manifest>
