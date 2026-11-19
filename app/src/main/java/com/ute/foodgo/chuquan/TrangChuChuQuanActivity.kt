@@ -1,5 +1,6 @@
 package com.ute.foodgo.chuquan
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -19,12 +20,12 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
 
         hienThiTrangThaiQuan()
         xuLyTrangThaiQuan()
-        xuLyDonHang()
         xuLyDieuHuong()
     }
 
     private fun hienThiTrangThaiQuan() {
         binding.swTrangThai.isChecked = dangMoCua
+
         binding.tvTrangThaiQuan.text =
             if (dangMoCua) "Đang mở cửa" else "Đang đóng cửa"
 
@@ -41,64 +42,48 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
             dangMoCua = isChecked
             hienThiTrangThaiQuan()
 
-            Toast.makeText(
-                this,
-                if (isChecked) "Quán đã mở cửa" else "Quán đã đóng cửa",
-                Toast.LENGTH_SHORT
-            ).show()
+            thongBao(
+                if (isChecked) "Quán đã mở cửa"
+                else "Quán đã đóng cửa"
+            )
         }
-    }
-
-    private fun xuLyDonHang() {
-        binding.btnNhanDon1.setOnClickListener {
-            xuLyCapNhatDon("FG1024", "Đã nhận đơn")
-        }
-
-        binding.btnTuChoi1.setOnClickListener {
-            xuLyCapNhatDon("FG1024", "Đã từ chối đơn")
-        }
-
-        binding.btnNhanDon2.setOnClickListener {
-            xuLyCapNhatDon("FG1023", "Đã nhận đơn")
-        }
-
-        binding.btnTuChoi2.setOnClickListener {
-            xuLyCapNhatDon("FG1023", "Đã từ chối đơn")
-        }
-
-        binding.tvXemTatCa.setOnClickListener {
-            thongBao("Chuyển đến quản lý đơn hàng")
-        }
-
-        binding.btnChinhSua.setOnClickListener {
-            thongBao("Chuyển đến chỉnh sửa thông tin quán")
-        }
-    }
-
-    private fun xuLyCapNhatDon(maDon: String, trangThai: String) {
-        thongBao("$maDon: $trangThai")
     }
 
     private fun xuLyDieuHuong() {
+        // Nút Đơn hàng trên thanh điều hướng
+        binding.navDonHang.setOnClickListener {
+            moManHinhDonHang()
+        }
+
+        // Nút Xem tất cả đơn hàng
+        binding.tvXemTatCa.setOnClickListener {
+            moManHinhDonHang()
+        }
+
         binding.navTongQuan.setOnClickListener {
             thongBao("Bạn đang ở trang Tổng quan")
         }
 
-        binding.navDonHang.setOnClickListener {
-            thongBao("Chuyển đến Đơn hàng")
-        }
-
         binding.navMonAn.setOnClickListener {
-            thongBao("Chuyển đến Quản lý món ăn")
+            thongBao("Quản lý món ăn chưa được triển khai")
         }
 
         binding.navTaiKhoan.setOnClickListener {
-            thongBao("Chuyển đến Tài khoản")
+            thongBao("Tài khoản chưa được triển khai")
         }
 
         binding.imgThongBao.setOnClickListener {
             thongBao("Thông báo của quán")
         }
+
+        binding.btnChinhSua.setOnClickListener {
+            thongBao("Chỉnh sửa thông tin quán chưa được triển khai")
+        }
+    }
+
+    private fun moManHinhDonHang() {
+        val intent = Intent(this, QuanLyDonHangActivity::class.java)
+        startActivity(intent)
     }
 
     private fun thongBao(noiDung: String) {

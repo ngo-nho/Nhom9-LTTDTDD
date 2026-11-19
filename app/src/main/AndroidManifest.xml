@@ -36,6 +36,9 @@
         <activity
             android:name=".MainActivity"
             android:exported="false" />
+        <activity
+            android:name=".chuquan.QuanLyDonHangActivity"
+            android:exported="false" />
 
     </application>
 
