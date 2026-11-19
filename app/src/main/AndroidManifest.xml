@@ -61,6 +61,9 @@
         <activity
             android:name=".customer.ThongBaoDaHuyActivity"
             android:exported="false" />
+        <activity
+            android:name=".customer.DiemEcoActivity"
+            android:exported="false" />
     </application>
 
 </manifest>
