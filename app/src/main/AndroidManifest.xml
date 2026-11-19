@@ -40,6 +40,12 @@
         <activity
             android:name=".customer.CaNhanActivity"
             android:exported="false" />
+        <activity
+            android:name=".customer.ChiTietMonAnActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.GioHangActivity"
+            android:exported="false" />
     </application>
 
 </manifest>
