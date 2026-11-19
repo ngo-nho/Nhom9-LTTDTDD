@@ -67,6 +67,9 @@
         <activity
             android:name=".customer.DoiUuDaiThanhCongActivity"
             android:exported="false" />
+        <activity
+            android:name=".customer.DangNhapActivity"
+            android:exported="false" />
     </application>
 
 </manifest>
