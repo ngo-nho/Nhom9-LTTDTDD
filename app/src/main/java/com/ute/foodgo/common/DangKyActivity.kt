@@ -12,6 +12,9 @@ import androidx.appcompat.app.AppCompatActivity
 import com.ute.foodgo.R
 import com.google.android.material.textfield.TextInputEditText
 import android.util.Patterns
+import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 
 class DangKyActivity : AppCompatActivity() {
 
@@ -44,6 +47,7 @@ class DangKyActivity : AppCompatActivity() {
         anhXaGiaoDien()
         xuLyChonVaiTro()
         xuLyDangKy()
+        xuLyChuyenDangNhap()
 
         capNhatGiaoDienVaiTro(R.id.rbKhachHang)
     }
@@ -117,6 +121,13 @@ class DangKyActivity : AppCompatActivity() {
     private fun xuLyDangKy() {
         findViewById<View>(R.id.btnDangKy).setOnClickListener {
             kiemTraDuLieuDangKy()
+        }
+    }
+    private fun xuLyChuyenDangNhap() {
+        findViewById<View>(R.id.tvDangNhap).setOnClickListener {
+            startActivity(
+                android.content.Intent(this, DangNhapActivity::class.java)
+            )
         }
     }
 
@@ -242,8 +253,14 @@ class DangKyActivity : AppCompatActivity() {
 
         Toast.makeText(
             this,
-            "Thông tin đăng ký hợp lệ!",
+            "Đăng ký thành công!",
             Toast.LENGTH_SHORT
         ).show()
+
+        Handler(Looper.getMainLooper()).postDelayed({
+            val intent = Intent(this, DangNhapActivity::class.java)
+            startActivity(intent)
+            finish()
+        }, 1200)
     }
 }
