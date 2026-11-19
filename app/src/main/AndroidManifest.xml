@@ -58,6 +58,9 @@
         <activity
             android:name=".customer.LichSuDonHangDaHuyActivity"
             android:exported="false" />
+        <activity
+            android:name=".customer.ThongBaoDaHuyActivity"
+            android:exported="false" />
     </application>
 
 </manifest>
