@@ -153,7 +153,10 @@ class QuanLyDonHangActivity : AppCompatActivity() {
             hienThiTab(DonHang.DA_HUY)
         }
 
-        hienThiTab(DonHang.CHO_XAC_NHAN)
+        val tabCanMo = intent.getStringExtra("TAB_DON_HANG")
+            ?: DonHang.CHO_XAC_NHAN
+
+        hienThiTab(tabCanMo)
     }
 
     // CHUYỂN TAB

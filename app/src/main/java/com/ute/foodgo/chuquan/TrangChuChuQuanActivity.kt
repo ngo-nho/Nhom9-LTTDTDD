@@ -184,9 +184,17 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
 
     // MỞ MÀN HÌNH ĐƠN HÀNG
     private fun moManHinhDonHang() {
-        startActivity(
-            Intent(this, QuanLyDonHangActivity::class.java)
+        val intent = Intent(
+            this,
+            QuanLyDonHangActivity::class.java
         )
+
+        intent.putExtra(
+            "TAB_DON_HANG",
+            DonHang.CHO_XAC_NHAN
+        )
+
+        startActivity(intent)
     }
 
     // HIỂN THỊ THÔNG BÁO
