@@ -49,6 +49,9 @@
         <activity
             android:name=".customer.XacNhanDatHangActivity"
             android:exported="false" />
+        <activity
+            android:name=".customer.TheoDoiDonHangActivity"
+            android:exported="false" />
     </application>
 
 </manifest>
