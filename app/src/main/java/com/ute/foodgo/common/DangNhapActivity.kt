@@ -1,4 +1,3 @@
-
 package com.ute.foodgo.common
 
 import android.content.Intent
@@ -6,6 +5,7 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.ute.foodgo.databinding.ActivityDangNhapBinding
+import com.ute.foodgo.chuquan.TrangChuChuQuanActivity
 
 class DangNhapActivity : AppCompatActivity() {
 
@@ -40,9 +40,13 @@ class DangNhapActivity : AppCompatActivity() {
 
             Toast.makeText(
                 this,
-                "Thông tin hợp lệ. Chức năng đăng nhập sẽ được kết nối API sau.",
-                Toast.LENGTH_LONG
+                "Thông tin hợp lệ",
+                Toast.LENGTH_SHORT
             ).show()
+
+            val intent = Intent(this, TrangChuChuQuanActivity::class.java)
+            startActivity(intent)
+            finish()
         }
     }
 

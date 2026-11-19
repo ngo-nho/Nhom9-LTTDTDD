@@ -13,6 +13,15 @@
         android:theme="@style/Theme.FoodGo">
 
         <activity
+            android:name=".chuquan.TrangChuChuQuanActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".common.DangNhapActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".common.DangKyActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
@@ -23,11 +32,6 @@
             </intent-filter>
 
         </activity>
-
-        <activity
-            android:name=".common.DangNhapActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".MainActivity"
