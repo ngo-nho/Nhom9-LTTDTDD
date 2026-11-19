@@ -21,6 +21,25 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".customer.TrangChuActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.TimKiemActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.ChiTietQuanActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.LichSuDonHangActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.ThongBaoActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.CaNhanActivity"
+            android:exported="false" />
     </application>
 
 </manifest>
