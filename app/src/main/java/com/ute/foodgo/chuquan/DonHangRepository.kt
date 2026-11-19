@@ -1,3 +1,4 @@
+
 package com.ute.foodgo.chuquan
 
 import android.content.Context
@@ -10,27 +11,34 @@ object DonHangRepository {
     private const val KHOA_DANH_SACH = "danh_sach"
 
     fun layDanhSach(context: Context): MutableList<DonHang> {
-        val prefs = context.getSharedPreferences(TEN_PREF, Context.MODE_PRIVATE)
+        val prefs = context.getSharedPreferences(
+            TEN_PREF,
+            Context.MODE_PRIVATE
+        )
+
         val json = prefs.getString(KHOA_DANH_SACH, null)
 
+        // Chưa có dữ liệu thì khởi tạo dữ liệu mẫu
         if (json.isNullOrEmpty()) {
             val duLieuMau = taoDuLieuMau()
             luuDanhSach(context, duLieuMau)
             return duLieuMau
         }
 
-        return try {
+        val danhSach = try {
             val mang = JSONArray(json)
+
             MutableList(mang.length()) { i ->
                 val item = mang.getJSONObject(i)
                 val mangMon = item.getJSONArray("danhSachMon")
 
                 val mon = MutableList(mangMon.length()) { j ->
                     val m = mangMon.getJSONObject(j)
+
                     MonDat(
-                        m.getString("tenMon"),
-                        m.getInt("soLuong"),
-                        m.getLong("donGia")
+                        tenMon = m.getString("tenMon"),
+                        soLuong = m.getInt("soLuong"),
+                        donGia = m.getLong("donGia")
                     )
                 }
 
@@ -44,15 +52,39 @@ object DonHangRepository {
                     phuongThuc = item.optString("phuongThuc"),
                     thoiGian = item.optString("thoiGian"),
                     trangThai = item.getString("trangThai"),
-                    lyDoTuChoi = item.optString("lyDoTuChoi")
+                    lyDoTuChoi = item.optString("lyDoTuChoi"),
+                    ngayDat = item.optLong(
+                        "ngayDat",
+                        System.currentTimeMillis()
+                    )
                 )
             }
         } catch (e: Exception) {
-            taoDuLieuMau().also { luuDanhSach(context, it) }
+            val duLieuMau = taoDuLieuMau()
+            luuDanhSach(context, duLieuMau)
+            return duLieuMau
         }
+
+        // Bổ sung các đơn hoàn thành còn thiếu
+        val donHoanThanhMau = taoDuLieuMau().filter {
+            it.trangThai == DonHang.HOAN_THANH
+        }
+
+        donHoanThanhMau.forEach { donMau ->
+            if (danhSach.none { it.maDon == donMau.maDon }) {
+                danhSach.add(donMau)
+            }
+        }
+
+        luuDanhSach(context, danhSach)
+
+        return danhSach
     }
 
-    fun luuDanhSach(context: Context, danhSach: List<DonHang>) {
+    fun luuDanhSach(
+        context: Context,
+        danhSach: List<DonHang>
+    ) {
         val mang = JSONArray()
 
         danhSach.forEach { don ->
@@ -80,12 +112,15 @@ object DonHangRepository {
                     put("thoiGian", don.thoiGian)
                     put("trangThai", don.trangThai)
                     put("lyDoTuChoi", don.lyDoTuChoi)
+                    put("ngayDat", don.ngayDat)
                 }
             )
         }
 
-        context.getSharedPreferences(TEN_PREF, Context.MODE_PRIVATE)
-            .edit()
+        context.getSharedPreferences(
+            TEN_PREF,
+            Context.MODE_PRIVATE
+        ).edit()
             .putString(KHOA_DANH_SACH, mang.toString())
             .apply()
     }
@@ -100,6 +135,7 @@ object DonHangRepository {
 
         don.trangThai = trangThaiMoi
         luuDanhSach(context, danhSach)
+
         return true
     }
 
@@ -113,50 +149,154 @@ object DonHangRepository {
 
         don.trangThai = DonHang.DA_HUY
         don.lyDoTuChoi = lyDo
+
         luuDanhSach(context, danhSach)
+
         return true
     }
 
     private fun taoDuLieuMau(): MutableList<DonHang> {
-        fun taoMon(ten: String, gia: Long, soLuong: Int = 1) =
-            MonDat(ten, soLuong, gia)
+
+        fun taoMon(
+            ten: String,
+            gia: Long,
+            soLuong: Int = 1
+        ) = MonDat(ten, soLuong, gia)
+
+        val ngayHienTai = System.currentTimeMillis()
 
         return mutableListOf(
             DonHang(
-                "FG1024", "Nguyễn Văn An", "0905 123 456",
+                "FG1024",
+                "Nguyễn Văn An",
+                "0905 123 456",
                 "12 Phan Bội Châu, Hội An",
-                listOf(taoMon("2x Phở Bò Tái", 45000), taoMon("1x Cơm Tấm Sườn", 25000)),
-                "Ít cay", "Tiền mặt", "12:30", DonHang.CHO_XAC_NHAN
+                listOf(
+                    taoMon("Phở Bò Tái", 45000, 2),
+                    taoMon("Cơm Tấm Sườn", 25000)
+                ),
+                "Ít cay",
+                "Tiền mặt",
+                "12:30",
+                DonHang.CHO_XAC_NHAN,
+                ngayDat = ngayHienTai
             ),
             DonHang(
-                "FG1023", "Trần Thị Bích", "0912 345 789",
+                "FG1023",
+                "Trần Thị Bích",
+                "0912 345 789",
                 "Đường Bà Triệu, Hội An",
-                listOf(taoMon("1x Bún Bò Huế", 55000), taoMon("1x Chả Giò", 25000)),
-                "Không hành, để riêng đá", "Tiền mặt", "12:28", DonHang.CHO_XAC_NHAN
+                listOf(
+                    taoMon("Bún Bò Huế", 55000),
+                    taoMon("Chả Giò", 25000)
+                ),
+                "Không hành, để riêng đá",
+                "Tiền mặt",
+                "12:28",
+                DonHang.CHO_XAC_NHAN,
+                ngayDat = ngayHienTai
             ),
             DonHang(
-                "FG1022", "Lê Minh Hoàng", "0988 111 222",
+                "FG1022",
+                "Lê Minh Hoàng",
+                "0988 111 222",
                 "Cẩm Phô, Hội An",
-                listOf(taoMon("1x Mì Quảng", 45000), taoMon("1x Trà Đào", 20000)),
-                "Ít dầu", "Chuyển khoản", "12:25", DonHang.CHO_XAC_NHAN
+                listOf(
+                    taoMon("Mì Quảng", 45000),
+                    taoMon("Trà Đào", 20000)
+                ),
+                "Ít dầu",
+                "Chuyển khoản",
+                "12:25",
+                DonHang.CHO_XAC_NHAN,
+                ngayDat = ngayHienTai
             ),
             DonHang(
-                "FG1021", "Phạm Thu Hà", "0901 222 333",
+                "FG1021",
+                "Phạm Thu Hà",
+                "0901 222 333",
                 "Cẩm Châu, Hội An",
-                listOf(taoMon("2x Cơm Gà", 50000)),
-                "Không rau thơm", "Tiền mặt", "12:20", DonHang.DANG_CHUAN_BI
+                listOf(taoMon("Cơm Gà", 50000, 2)),
+                "Không rau thơm",
+                "Tiền mặt",
+                "12:20",
+                DonHang.DANG_CHUAN_BI,
+                ngayDat = ngayHienTai
             ),
             DonHang(
-                "FG1020", "Nguyễn Đức Long", "0902 333 444",
+                "FG1020",
+                "Nguyễn Đức Long",
+                "0902 333 444",
                 "Thanh Hà, Hội An",
-                listOf(taoMon("1x Bánh Mì", 30000), taoMon("1x Cà Phê", 25000)),
-                "Nóng", "Tiền mặt", "12:15", DonHang.DANG_CHUAN_BI
+                listOf(
+                    taoMon("Bánh Mì", 30000),
+                    taoMon("Cà Phê", 25000)
+                ),
+                "Nóng",
+                "Tiền mặt",
+                "12:15",
+                DonHang.DANG_CHUAN_BI,
+                ngayDat = ngayHienTai
             ),
             DonHang(
-                "FG1019", "Lê Thị Mai", "0903 444 555",
+                "FG1019",
+                "Lê Thị Mai",
+                "0903 444 555",
                 "Sơn Phong, Hội An",
-                listOf(taoMon("1x Cơm Gà", 50000)),
-                "Không ghi chú", "Tiền mặt", "12:10", DonHang.SAN_SANG
+                listOf(taoMon("Cơm Gà", 50000)),
+                "Không ghi chú",
+                "Tiền mặt",
+                "12:10",
+                DonHang.SAN_SANG,
+                ngayDat = ngayHienTai
+            ),
+            DonHang(
+                "FG1017",
+                "Hoàng Thị Thu",
+                "0904 555 111",
+                "25 Lê Duẩn, Đà Nẵng",
+                listOf(taoMon("Cơm Tấm Sườn", 45000, 2)),
+                "Ít cay",
+                "Tiền mặt",
+                "11:52",
+                DonHang.HOAN_THANH,
+                ngayDat = ngayHienTai
+            ),
+            DonHang(
+                "FG1016",
+                "Nguyễn Văn Bình",
+                "0905 666 222",
+                "Hải Châu, Đà Nẵng",
+                listOf(taoMon("Bún Chả", 75000)),
+                "Không hành",
+                "Tiền mặt",
+                "11:35",
+                DonHang.HOAN_THANH,
+                ngayDat = ngayHienTai
+            ),
+            DonHang(
+                "FG1015",
+                "Trần Thị Cúc",
+                "0906 777 333",
+                "Thanh Khê, Đà Nẵng",
+                listOf(taoMon("Lẩu Thái", 120000)),
+                "Không cay",
+                "Chuyển khoản",
+                "11:10",
+                DonHang.HOAN_THANH,
+                ngayDat = ngayHienTai
+            ),
+            DonHang(
+                "FG1014",
+                "Lý Văn Dũng",
+                "0907 888 444",
+                "Sơn Trà, Đà Nẵng",
+                listOf(taoMon("Cơm Gà", 115000)),
+                "Thêm nước mắm",
+                "Tiền mặt",
+                "10:45",
+                DonHang.HOAN_THANH,
+                ngayDat = ngayHienTai
             )
         )
     }

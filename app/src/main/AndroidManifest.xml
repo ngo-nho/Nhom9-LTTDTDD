@@ -45,6 +45,9 @@
         <activity
             android:name=".chuquan.ChinhSuaThongTinQuanActivity"
             android:exported="false" />
+        <activity
+            android:name=".chuquan.DoanhThuActivity"
+            android:exported="false" />
 
     </application>
 

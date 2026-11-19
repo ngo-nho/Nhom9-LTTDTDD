@@ -40,6 +40,7 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
             dangMoCua = preferences.getBoolean("dangMoCua", true)
             hienThiThongTinQuan()
             hienThiTrangThaiQuan()
+            hienThiTongDoanhThu()
         }
     }
 
@@ -113,6 +114,18 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
         // Đăng ký lại sự kiện sau khi cập nhật giao diện
         xuLyTrangThaiQuan()
     }
+    // hiển thị tổng doanh thu
+    private fun hienThiTongDoanhThu() {
+        val tongTien = DonHangRepository.layDanhSach(this)
+            .filter { it.trangThai == DonHang.HOAN_THANH }
+            .sumOf { it.tongTien }
+
+        val dinhDang = java.text.NumberFormat.getNumberInstance(
+            java.util.Locale("vi", "VN")
+        )
+
+        binding.tvDoanhThu.text = dinhDang.format(tongTien) + "đ"
+    }
 
     // XỬ LÝ ĐÓNG / MỞ QUÁN
     private fun xuLyTrangThaiQuan() {
@@ -178,6 +191,11 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
                     this,
                     ChinhSuaThongTinQuanActivity::class.java
                 )
+            )
+        }
+        binding.cardDoanhThu.setOnClickListener {
+            startActivity(
+                Intent(this, DoanhThuActivity::class.java)
             )
         }
     }

@@ -16,7 +16,8 @@ data class DonHang(
     val phuongThuc: String,
     val thoiGian: String,
     var trangThai: String,
-    var lyDoTuChoi: String = ""
+    var lyDoTuChoi: String = "",
+    val ngayDat: Long = System.currentTimeMillis()
 ) {
     val tongTien: Long
         get() = danhSachMon.sumOf { it.soLuong * it.donGia }
