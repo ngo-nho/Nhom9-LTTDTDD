@@ -4,6 +4,7 @@ package com.ute.foodgo.chuquan
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.os.Bundle
+import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.ute.foodgo.R
@@ -25,29 +26,49 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
         binding = ActivityTrangChuChuQuanBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // Đọc trạng thái quán đã lưu
         dangMoCua = preferences.getBoolean("dangMoCua", true)
 
+        hienThiThongTinQuan()
         hienThiTrangThaiQuan()
-        xuLyTrangThaiQuan()
         xuLyDieuHuong()
+    }
+
+    override fun onResume() {
+        super.onResume()
+
+        if (::binding.isInitialized) {
+            dangMoCua = preferences.getBoolean("dangMoCua", true)
+            hienThiThongTinQuan()
+            hienThiTrangThaiQuan()
+        }
+    }
+
+    // HIỂN THỊ THÔNG TIN QUÁN
+    private fun hienThiThongTinQuan() {
+
+        binding.tvTenQuan.text =
+            preferences.getString("tenQuan", "Quán Ăn Ngon")
+
+        binding.tvDiaChiQuan.text =
+            "●  Địa chỉ: ${preferences.getString("diaChi", "123 Nguyễn Văn Linh")}"
+
+        val gioMo = preferences.getString("gioMo", "07:00")
+        val gioDong = preferences.getString("gioDong", "22:00")
+
+        binding.tvGioHoatDong.text =
+            "●  Giờ hoạt động: $gioMo – $gioDong"
     }
 
     // HIỂN THỊ GIAO DIỆN THEO TRẠNG THÁI QUÁN
     private fun hienThiTrangThaiQuan() {
 
+        // Tạm ngắt sự kiện khi cập nhật trạng thái Switch
         binding.swTrangThai.setOnCheckedChangeListener(null)
         binding.swTrangThai.isChecked = dangMoCua
 
-        // Trạng thái đóng / mở cửa
         binding.tvTrangThaiQuan.text =
-            if (dangMoCua) {
-                "Đang mở cửa"
-            } else {
-                "Đang đóng cửa"
-            }
+            if (dangMoCua) "Đang mở cửa" else "Đang đóng cửa"
 
-        // Mô tả trạng thái
         binding.tvMoTaTrangThai.text =
             if (dangMoCua) {
                 "Khách có thể đặt món khi quán đang mở cửa"
@@ -55,57 +76,42 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
                 "Khách không thể đặt món khi quán đang đóng cửa"
             }
 
-        // Trạng thái trực tuyến / ngoại tuyến
         binding.tvTrangThaiKetNoi.text =
-            if (dangMoCua) {
-                "● Trực tuyến"
-            } else {
-                "● Đang offline"
-            }
+            if (dangMoCua) "● Trực tuyến" else "● Đang offline"
 
         binding.tvTrangThaiKetNoi.setTextColor(
             getColor(
-                if (dangMoCua) {
-                    R.color.green_foodgo
-                } else {
-                    R.color.red_foodgo
-                }
+                if (dangMoCua) R.color.green_foodgo
+                else R.color.red_foodgo
             )
         )
 
-        // Màu công tắc
+        // Màu Switch
         binding.swTrangThai.thumbTintList =
             ColorStateList.valueOf(getColor(android.R.color.white))
 
         binding.swTrangThai.trackTintList =
             ColorStateList.valueOf(
                 getColor(
-                    if (dangMoCua) {
-                        R.color.green_foodgo
-                    } else {
-                        R.color.gray_foodgo
-                    }
+                    if (dangMoCua) R.color.green_foodgo
+                    else R.color.gray_foodgo
                 )
             )
 
-        // Ẩn / hiện đơn hàng
+        // Ẩn hoặc hiện đơn hàng
         binding.cardDonHang1.visibility =
-            if (dangMoCua) android.view.View.VISIBLE
-            else android.view.View.GONE
+            if (dangMoCua) View.VISIBLE else View.GONE
 
         binding.cardDonHang2.visibility =
-            if (dangMoCua) android.view.View.VISIBLE
-            else android.view.View.GONE
+            if (dangMoCua) View.VISIBLE else View.GONE
 
-        // Nội dung khu vực đơn cần xử lý
         binding.tvXemTatCa.text =
-            if (dangMoCua) {
-                "Xem tất cả"
-            } else {
-                "Chưa có đơn"
-            }
+            if (dangMoCua) "Xem tất cả" else "Chưa có đơn"
 
         binding.tvXemTatCa.isEnabled = dangMoCua
+
+        // Đăng ký lại sự kiện sau khi cập nhật giao diện
+        xuLyTrangThaiQuan()
     }
 
     // XỬ LÝ ĐÓNG / MỞ QUÁN
@@ -113,15 +119,18 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
 
         binding.swTrangThai.setOnCheckedChangeListener { _, isChecked ->
 
-            if (dangMoCua == isChecked) return@setOnCheckedChangeListener
+            if (dangMoCua == isChecked) {
+                return@setOnCheckedChangeListener
+            }
 
             dangMoCua = isChecked
 
-            // Lưu trạng thái
+            // Lưu trạng thái quán
             preferences.edit()
                 .putBoolean("dangMoCua", dangMoCua)
                 .apply()
 
+            // Cập nhật giao diện
             hienThiTrangThaiQuan()
 
             thongBao(
@@ -137,12 +146,10 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
     // XỬ LÝ ĐIỀU HƯỚNG
     private fun xuLyDieuHuong() {
 
-        // Nút Đơn hàng
         binding.navDonHang.setOnClickListener {
             moManHinhDonHang()
         }
 
-        // Xem tất cả đơn hàng
         binding.tvXemTatCa.setOnClickListener {
             if (dangMoCua) {
                 moManHinhDonHang()
@@ -166,17 +173,20 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
         }
 
         binding.btnChinhSua.setOnClickListener {
-            thongBao("Chỉnh sửa thông tin quán chưa được triển khai")
+            startActivity(
+                Intent(
+                    this,
+                    ChinhSuaThongTinQuanActivity::class.java
+                )
+            )
         }
     }
 
-    // MỞ TRANG QUẢN LÝ ĐƠN HÀNG
+    // MỞ MÀN HÌNH ĐƠN HÀNG
     private fun moManHinhDonHang() {
-        val intent = Intent(
-            this,
-            QuanLyDonHangActivity::class.java
+        startActivity(
+            Intent(this, QuanLyDonHangActivity::class.java)
         )
-        startActivity(intent)
     }
 
     // HIỂN THỊ THÔNG BÁO

@@ -125,6 +125,7 @@
                             android:orientation="vertical">
 
                             <TextView
+                                android:id="@+id/tvTenQuan"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:text="Quán Ăn Ngon"
@@ -634,6 +635,7 @@
                     </LinearLayout>
 
                     <TextView
+                        android:id="@+id/tvDiaChiQuan"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
@@ -642,6 +644,7 @@
                         android:textSize="12sp" />
 
                     <TextView
+                        android:id="@+id/tvGioHoatDong"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="7dp"
