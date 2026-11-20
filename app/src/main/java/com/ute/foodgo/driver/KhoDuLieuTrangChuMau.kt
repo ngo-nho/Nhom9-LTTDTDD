@@ -3,10 +3,14 @@ package com.ute.foodgo.driver
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.UUID
 
 /** Driver-only demo storage. Does not access Supabase. */
 class KhoDuLieuTrangChuMau(context: Context) {
     private val luu = context.getSharedPreferences("tai_xe_trang_chu_mau", Context.MODE_PRIVATE)
+    private val lichSu = KhoLichSuThuNhapMau(luu)
     var nhanDon: Boolean
         get() = luu.getBoolean("nhan_don", false)
         set(value) { luu.edit().putBoolean("nhan_don", value).apply() }
@@ -29,6 +33,7 @@ class KhoDuLieuTrangChuMau(context: Context) {
         if (deNghi.hetHanLuc <= System.currentTimeMillis()) return false
         // Store the whole trip in one edit; a second tap cannot accept another offer.
         luu.edit().putBoolean("co_chuyen", true).putString("ma_chuyen", deNghi.ma)
+            .putString("ma_luot_chuyen", UUID.randomUUID().toString())
             .putBoolean("chuyen_ghep", deNghi.ghep).putBoolean("bo_${deNghi.ma}", true)
             .putString("buoc_giao", BuocGiaoHang.DEN_QUAN.name)
             .putBoolean("lay_0", false).putBoolean("lay_1", false)
@@ -47,8 +52,10 @@ class KhoDuLieuTrangChuMau(context: Context) {
     fun daThu(viTri: Int) = luu.getBoolean("thu_$viTri", false)
     val soDonDaGiao get() = chuyenVuaNhan?.cacDon?.indices?.count { daGiao(it) } ?: 0
     val diemDangGiao get() = chuyenVuaNhan?.cacDon?.indices?.firstOrNull { !daGiao(it) } ?: 0
-    val thuNhapHomNay get() = 320000 + luu.getInt("thu_nhap_them", 0)
-    val chuyenHomNay get() = 8 + luu.getInt("chuyen_them", 0)
+    val cacKhoanThuNhap get() = lichSu.cacKhoan(chuyenVuaNhan)
+    private fun laHomNay(luc: Long) = luc > 0 && java.time.Instant.ofEpochMilli(luc).atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toLocalDate() == LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"))
+    val thuNhapHomNay get() = cacKhoanThuNhap.filter { laHomNay(it.giaoLuc) }.sumOf { it.thuNhap }
+    val chuyenHomNay get() = cacKhoanThuNhap.filter { laHomNay(it.hoanThanhLuc) }.distinctBy { it.maLuot }.size
 
     fun denQuan(): Boolean {
         if (!coChuyen || buocGiao != BuocGiaoHang.DEN_QUAN) return false
@@ -79,9 +86,8 @@ class KhoDuLieuTrangChuMau(context: Context) {
         if (don.canThu > 0 && !daThu(viTri)) return false
         val xong = chuyen.cacDon.indices.all { it == viTri || daGiao(it) }
         val capNhat = luu.edit().putBoolean("giao_$viTri", true)
-            .putInt("thu_nhap_them", luu.getInt("thu_nhap_them", 0) + if (chuyen.ghep) 6000 else 15000)
         if (xong) capNhat.putBoolean("co_chuyen", false).putString("buoc_giao", BuocGiaoHang.HOAN_THANH.name)
-            .putInt("chuyen_them", luu.getInt("chuyen_them", 0) + 1)
+        lichSu.ghiNhan(chuyen, viTri, xong, capNhat)
         capNhat.apply()
         return true
     }
