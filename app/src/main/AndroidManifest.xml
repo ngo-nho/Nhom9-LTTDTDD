@@ -51,6 +51,9 @@
         <activity
             android:name=".chuquan.DanhSachMonAnActivity"
             android:exported="false" />
+        <activity
+            android:name=".chuquan.FormMonAnActivity"
+            android:exported="false" />
 
     </application>
 

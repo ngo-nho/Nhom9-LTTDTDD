@@ -6,11 +6,70 @@
     android:background="#FFFFFF"
     android:orientation="vertical">
 
+    <!-- HEADER -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Quản lý món ăn"
+            android:textColor="#111827"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <!-- CHUÔNG THÔNG BÁO -->
+        <ImageView
+            android:id="@+id/btnThongBao"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_nen_thong_bao"
+            android:padding="10dp"
+            android:src="@drawable/ic_thong_bao"
+            android:scaleType="fitCenter"
+            android:contentDescription="Thông báo"
+            app:tint="#16A34A" />
+
+        <!-- NÚT THÊM MÓN -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnThemMon"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="10dp"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:padding="0dp"
+            android:text="+"
+            android:textColor="#FFFFFF"
+            android:textSize="32sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:clickable="true"
+            android:focusable="true"
+            android:elevation="6dp"
+            app:cornerRadius="24dp"
+            app:backgroundTint="#16A34A"
+            app:icon="@null" />
+
+    </LinearLayout>
+
+    <!-- NỘI DUNG CUỘN -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:fillViewport="true">
+        android:fillViewport="true"
+        android:scrollbars="none">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -18,51 +77,13 @@
             android:orientation="vertical"
             android:paddingStart="20dp"
             android:paddingEnd="20dp"
-            android:paddingTop="24dp"
+            android:paddingTop="12dp"
             android:paddingBottom="20dp">
-
-            <!-- HEADER -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Quản lý món ăn"
-                    android:textColor="#111827"
-                    android:textSize="22sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_nen_thong_bao"
-                    android:gravity="center"
-                    android:text="♧"
-                    android:textColor="#16A34A"
-                    android:textSize="23sp" />
-
-                <TextView
-                    android:id="@+id/btnThemMon"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:layout_marginStart="10dp"
-                    android:background="@drawable/bg_nut_dang_ky"
-                    android:gravity="center"
-                    android:text="+"
-                    android:textColor="#FFFFFF"
-                    android:textSize="27sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
 
             <!-- TÌM KIẾM -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="46dp"
-                android:layout_marginTop="18dp"
                 android:background="@drawable/bg_edit_input"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
@@ -171,375 +192,18 @@
                         android:text="Đồ uống"
                         android:textColor="#16A34A"
                         android:textSize="12sp" />
+
                 </LinearLayout>
             </HorizontalScrollView>
 
-            <!-- MÓN 1 -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardMon1"
+            <!-- DANH SÁCH MÓN ĂN -->
+            <LinearLayout
+                android:id="@+id/layoutDanhSachMon"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                app:cardBackgroundColor="#FFFFFF"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="2dp"
-                app:strokeColor="#C8F5DD"
-                app:strokeWidth="1dp">
+                android:orientation="vertical" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="10dp">
-
-                    <TextView
-                        android:layout_width="72dp"
-                        android:layout_height="72dp"
-                        android:background="@drawable/bg_vai_tro_chon"
-                        android:gravity="center"
-                        android:text="🍛"
-                        android:textSize="38sp" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/tvTenMon1"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="Cơm Tấm Sườn Nướng"
-                            android:textColor="#111827"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="45.000đ"
-                            android:textColor="#16A34A"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="32dp"
-                            android:layout_marginTop="7dp"
-                            android:orientation="horizontal">
-
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="match_parent"
-                                android:layout_weight="1"
-                                android:background="@drawable/bg_edit_input"
-                                android:gravity="center"
-                                android:text="Sửa"
-                                android:textColor="#111827"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="match_parent"
-                                android:layout_marginStart="7dp"
-                                android:layout_weight="1"
-                                android:background="@drawable/bg_edit_input"
-                                android:gravity="center"
-                                android:text="Xóa"
-                                android:textColor="#111827"
-                                android:textSize="12sp" />
-                        </LinearLayout>
-                    </LinearLayout>
-
-                    <com.google.android.material.switchmaterial.SwitchMaterial
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="top"
-                        android:checked="true"
-                        app:thumbTint="#FFFFFF"
-                        app:trackTint="#16A34A" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- MÓN 2 -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardMon2"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                app:cardBackgroundColor="#FFFFFF"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="2dp"
-                app:strokeColor="#C8F5DD"
-                app:strokeWidth="1dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="10dp">
-
-                    <TextView
-                        android:layout_width="72dp"
-                        android:layout_height="72dp"
-                        android:background="@drawable/bg_vai_tro_chon"
-                        android:gravity="center"
-                        android:text="🍜"
-                        android:textSize="38sp" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/tvTenMon2"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="Phở Bò Gân"
-                            android:textColor="#111827"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="55.000đ"
-                            android:textColor="#16A34A"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="32dp"
-                            android:layout_marginTop="7dp"
-                            android:orientation="horizontal">
-
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="match_parent"
-                                android:layout_weight="1"
-                                android:background="@drawable/bg_edit_input"
-                                android:gravity="center"
-                                android:text="Sửa"
-                                android:textColor="#111827"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="match_parent"
-                                android:layout_marginStart="7dp"
-                                android:layout_weight="1"
-                                android:background="@drawable/bg_edit_input"
-                                android:gravity="center"
-                                android:text="Xóa"
-                                android:textColor="#111827"
-                                android:textSize="12sp" />
-                        </LinearLayout>
-                    </LinearLayout>
-
-                    <com.google.android.material.switchmaterial.SwitchMaterial
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="top"
-                        android:checked="true"
-                        app:thumbTint="#FFFFFF"
-                        app:trackTint="#16A34A" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- MÓN 3 -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardMon3"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                app:cardBackgroundColor="#FFFFFF"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="2dp"
-                app:strokeColor="#C8F5DD"
-                app:strokeWidth="1dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="10dp">
-
-                    <TextView
-                        android:layout_width="72dp"
-                        android:layout_height="72dp"
-                        android:background="@drawable/bg_vai_tro_chon"
-                        android:gravity="center"
-                        android:text="🥗"
-                        android:textSize="38sp" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/tvTenMon3"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="Bún Chả"
-                            android:textColor="#111827"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="50.000đ"
-                            android:textColor="#16A34A"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="32dp"
-                            android:layout_marginTop="7dp"
-                            android:orientation="horizontal">
-
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="match_parent"
-                                android:layout_weight="1"
-                                android:background="@drawable/bg_edit_input"
-                                android:gravity="center"
-                                android:text="Sửa"
-                                android:textColor="#111827"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="match_parent"
-                                android:layout_marginStart="7dp"
-                                android:layout_weight="1"
-                                android:background="@drawable/bg_edit_input"
-                                android:gravity="center"
-                                android:text="Xóa"
-                                android:textColor="#111827"
-                                android:textSize="12sp" />
-                        </LinearLayout>
-                    </LinearLayout>
-
-                    <com.google.android.material.switchmaterial.SwitchMaterial
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="top"
-                        android:checked="true"
-                        app:thumbTint="#FFFFFF"
-                        app:trackTint="#16A34A" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- MÓN 4 -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardMon4"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                app:cardBackgroundColor="#FFFFFF"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="2dp"
-                app:strokeColor="#C8F5DD"
-                app:strokeWidth="1dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="10dp">
-
-                    <TextView
-                        android:layout_width="72dp"
-                        android:layout_height="72dp"
-                        android:background="@drawable/bg_vai_tro_chon"
-                        android:gravity="center"
-                        android:text="🧋"
-                        android:textSize="38sp" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/tvTenMon4"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="Trà Đào"
-                            android:textColor="#667085"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="25.000đ"
-                            android:textColor="#16A34A"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="32dp"
-                            android:layout_marginTop="7dp"
-                            android:orientation="horizontal">
-
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="match_parent"
-                                android:layout_weight="1"
-                                android:background="@drawable/bg_edit_input"
-                                android:gravity="center"
-                                android:text="Sửa"
-                                android:textColor="#667085"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="match_parent"
-                                android:layout_marginStart="7dp"
-                                android:layout_weight="1"
-                                android:background="@drawable/bg_edit_input"
-                                android:gravity="center"
-                                android:text="Xóa"
-                                android:textColor="#667085"
-                                android:textSize="12sp" />
-                        </LinearLayout>
-                    </LinearLayout>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="top"
-                        android:background="#F2F4F7"
-                        android:paddingHorizontal="8dp"
-                        android:paddingVertical="5dp"
-                        android:text="Hết món"
-                        android:textColor="#98A2B3"
-                        android:textSize="10sp" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+            <!-- KHÔNG TÌM THẤY -->
             <TextView
                 android:id="@+id/tvKhongTimThay"
                 android:layout_width="match_parent"
@@ -563,6 +227,7 @@
         android:gravity="center"
         android:orientation="horizontal">
 
+        <!-- TỔNG QUAN -->
         <LinearLayout
             android:id="@+id/navTongQuan"
             android:layout_width="0dp"
@@ -588,6 +253,7 @@
                 android:textSize="10sp" />
         </LinearLayout>
 
+        <!-- ĐƠN HÀNG -->
         <LinearLayout
             android:id="@+id/navDonHang"
             android:layout_width="0dp"
@@ -613,6 +279,7 @@
                 android:textSize="10sp" />
         </LinearLayout>
 
+        <!-- MÓN ĂN -->
         <LinearLayout
             android:id="@+id/navMonAn"
             android:layout_width="0dp"
@@ -640,6 +307,7 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
+        <!-- TÀI KHOẢN -->
         <LinearLayout
             android:id="@+id/navTaiKhoan"
             android:layout_width="0dp"
@@ -664,6 +332,7 @@
                 android:textColor="#737B8C"
                 android:textSize="10sp" />
         </LinearLayout>
+
     </LinearLayout>
 
 </LinearLayout>
