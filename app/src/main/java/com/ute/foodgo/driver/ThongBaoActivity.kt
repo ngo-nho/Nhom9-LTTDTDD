@@ -1,0 +1,135 @@
+package com.ute.foodgo.driver
+
+import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Typeface
+import android.os.Bundle
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
+import com.ute.foodgo.R
+import com.ute.foodgo.databinding.ActivityTaiXeThongBaoBinding
+import com.ute.foodgo.databinding.ItemTaiXeThongBaoBinding
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+class ThongBaoActivity : AppCompatActivity() {
+    private lateinit var giaoDien: ActivityTaiXeThongBaoBinding
+    private lateinit var kho: KhoThongBaoMau
+    private lateinit var khoChuyen: KhoDuLieuTrangChuMau
+    private var cacThongBao = emptyList<ThongBaoTaiXe>()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        giaoDien = ActivityTaiXeThongBaoBinding.inflate(layoutInflater)
+        setContentView(giaoDien.root)
+        kho = KhoThongBaoMau(this)
+        khoChuyen = KhoDuLieuTrangChuMau(this)
+        ViewCompat.setOnApplyWindowInsetsListener(giaoDien.goc) { view, insets ->
+            val vien = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            view.setPadding(vien.left, vien.top, vien.right, vien.bottom)
+            insets
+        }
+        giaoDien.quayLai.setOnClickListener { finish() }
+        giaoDien.docTatCa.setOnClickListener {
+            kho.docTatCa(cacThongBao)
+            veDanhSach()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        veDanhSach()
+    }
+
+    private fun veDanhSach(): Unit = with(giaoDien) {
+        cacThongBao = kho.danhSach()
+        danhSach.removeAllViews()
+        trong.isVisible = cacThongBao.isEmpty()
+        vungCuon.isVisible = cacThongBao.isNotEmpty()
+        docTatCa.isEnabled = cacThongBao.any { !kho.daDoc(it.ma) }
+        docTatCa.alpha = if (docTatCa.isEnabled) 1f else .45f
+        cacThongBao.forEach { thongBao ->
+            val hang = ItemTaiXeThongBaoBinding.inflate(layoutInflater, danhSach, false)
+            val daDoc = kho.daDoc(thongBao.ma)
+            hang.noiDung.text = thongBao.noiDung
+            hang.noiDung.typeface = if (daDoc) Typeface.DEFAULT else Typeface.DEFAULT_BOLD
+            hang.thoiGian.text = thoiGian(thongBao.thoiDiem)
+            hang.chamChuaDoc.isVisible = !daDoc
+            hang.root.setBackgroundColor(mau(if (daDoc) R.color.tai_xe_trang else R.color.tai_xe_xanh_nhat))
+            val icon = when (thongBao.loai) {
+                LoaiThongBao.DE_NGHI -> R.drawable.tai_xe_ic_don
+                LoaiThongBao.DANG_GIAO -> R.drawable.tai_xe_ic_xe
+                LoaiThongBao.HOAN_THANH -> R.drawable.tai_xe_ic_thanh_cong
+                LoaiThongBao.HUY -> R.drawable.tai_xe_ic_canh_bao
+            }
+            val nen = when (thongBao.loai) {
+                LoaiThongBao.DE_NGHI -> Color.rgb(255, 251, 235)
+                LoaiThongBao.HUY -> Color.rgb(255, 241, 242)
+                else -> mau(R.color.tai_xe_xanh_nhat)
+            }
+            hang.bieuTuong.setImageResource(icon)
+            hang.bieuTuong.backgroundTintList = ColorStateList.valueOf(nen)
+            hang.bieuTuong.imageTintList = when (thongBao.loai) {
+                LoaiThongBao.DE_NGHI -> ColorStateList.valueOf(Color.rgb(245, 158, 11))
+                LoaiThongBao.DANG_GIAO -> ColorStateList.valueOf(mau(R.color.tai_xe_xanh))
+                else -> null
+            }
+            hang.root.setOnClickListener {
+                kho.danhDauDoc(thongBao.ma)
+                veDanhSach()
+                moThongBao(thongBao)
+            }
+            danhSach.addView(hang.root)
+            danhSach.addView(View(this@ThongBaoActivity).apply {
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, resources.displayMetrics.density.toInt().coerceAtLeast(1))
+                setBackgroundColor(mau(R.color.tai_xe_vien_xam))
+            })
+        }
+    }
+
+    private fun moThongBao(thongBao: ThongBaoTaiXe) {
+        when (thongBao.loai) {
+            LoaiThongBao.DE_NGHI -> {
+                val conHan = khoChuyen.nhanDon && !khoChuyen.coChuyen && khoChuyen.deNghi().any {
+                    it.ma == thongBao.maDich && it.hetHanLuc == thongBao.hetHanLuc
+                }
+                if (!conHan) { hienThongBao(R.string.tai_xe_tb_de_nghi_khong_con); return }
+                startActivity(Intent(this, TrangChuActivity::class.java)
+                    .putExtra("ma_de_nghi_tu_thong_bao", thongBao.maDich)
+                    .putExtra("han_de_nghi_tu_thong_bao", thongBao.hetHanLuc)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                finish()
+            }
+            LoaiThongBao.DANG_GIAO -> {
+                if (!khoChuyen.coChuyen || khoChuyen.maLuotHienTai != thongBao.maDich) {
+                    hienThongBao(R.string.tai_xe_tb_chuyen_khong_con); return
+                }
+                startActivity(Intent(this, DonGiaoActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                finish()
+            }
+            else -> hienThongBao(R.string.tai_xe_dang_phat_trien)
+        }
+    }
+
+    private fun thoiGian(luc: Long): String {
+        val cach = (System.currentTimeMillis() - luc).coerceAtLeast(0)
+        return when {
+            cach < 60000 -> getString(R.string.tai_xe_tb_vua_xong)
+            cach < 3600000 -> getString(R.string.tai_xe_tb_phut_truoc, cach / 60000)
+            cach < 86400000 -> getString(R.string.tai_xe_tb_gio_truoc, cach / 3600000)
+            else -> DateTimeFormatter.ofPattern("dd/MM/yyyy · HH:mm").withZone(ZoneId.of("Asia/Ho_Chi_Minh")).format(Instant.ofEpochMilli(luc))
+        }
+    }
+    private fun mau(id: Int) = ContextCompat.getColor(this, id)
+    private fun hienThongBao(id: Int) = Toast.makeText(this, id, Toast.LENGTH_SHORT).show()
+}

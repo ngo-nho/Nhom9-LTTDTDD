@@ -29,6 +29,8 @@ class TrangChuActivity : AppCompatActivity() {
     private var loiLanDau = false
     private var giuDangTai = false
     private var dangHienThi = false
+    private var maDeNghiTuThongBao: String? = null
+    private var hanDeNghiTuThongBao = 0L
     private val xongTai = Runnable {
         trangThai = if (loiLanDau) TrangThaiTrangChu.LOI else TrangThaiTrangChu.SAN_SANG
         loiLanDau = false
@@ -54,6 +56,9 @@ class TrangChuActivity : AppCompatActivity() {
             insets
         }
         kho = KhoDuLieuTrangChuMau(this)
+        maDeNghiTuThongBao = if (savedInstanceState != null) savedInstanceState.getString("ma_tu_thong_bao")
+            else intent.getStringExtra("ma_de_nghi_tu_thong_bao")
+        hanDeNghiTuThongBao = savedInstanceState?.getLong("han_tu_thong_bao") ?: intent.getLongExtra("han_de_nghi_tu_thong_bao", 0)
         supportFragmentManager.setFragmentResultListener(HopThoaiNhanChuyen.KET_QUA, this) { _, ketQua ->
             val ma = ketQua.getString("ma") ?: return@setFragmentResultListener
             val han = ketQua.getLong("han")
@@ -75,6 +80,9 @@ class TrangChuActivity : AppCompatActivity() {
         }
         val kichBan = if (BuildConfig.DEBUG) intent.getStringExtra("kich_ban") else null
         if (savedInstanceState == null && kichBan in KICH_BAN) kho.chonKichBan(kichBan!!)
+        if (savedInstanceState == null && BuildConfig.DEBUG && intent.hasExtra("thong_bao_trong")) {
+            KhoThongBaoMau(this).datCheDoTrong(intent.getBooleanExtra("thong_bao_trong", false))
+        }
         trangThai = savedInstanceState?.getString("trang_thai")?.let { TrangThaiTrangChu.valueOf(it) }
             ?: if (kho.nhanDon && !kho.coChuyen) TrangThaiTrangChu.DANG_TAI else TrangThaiTrangChu.SAN_SANG
         loiLanDau = savedInstanceState?.getBoolean("loi_lan_dau") ?: (kichBan == "loi")
@@ -93,7 +101,7 @@ class TrangChuActivity : AppCompatActivity() {
             veNoiDung()
             henTaiNeuCan()
         }
-        giaoDien.dauTrang.thongBao.setOnClickListener { dangPhatTrien() }
+        giaoDien.dauTrang.thongBao.setOnClickListener { startActivity(Intent(this, ThongBaoActivity::class.java)) }
         giaoDien.chuyenDangThucHien.tiepTuc.setOnClickListener { moDonGiao() }
         giaoDien.dieuHuong.root.setOnItemSelectedListener { item ->
             when (item.itemId) {
@@ -127,10 +135,28 @@ class TrangChuActivity : AppCompatActivity() {
         super.onStop()
     }
     override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("ma_tu_thong_bao", maDeNghiTuThongBao)
+        outState.putLong("han_tu_thong_bao", hanDeNghiTuThongBao)
         outState.putString("trang_thai", trangThai.name)
         outState.putBoolean("loi_lan_dau", loiLanDau)
         outState.putBoolean("giu_dang_tai", giuDangTai)
         super.onSaveInstanceState(outState)
+    }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        maDeNghiTuThongBao = intent.getStringExtra("ma_de_nghi_tu_thong_bao")
+        hanDeNghiTuThongBao = intent.getLongExtra("han_de_nghi_tu_thong_bao", 0)
+    }
+    override fun onPostResume() {
+        super.onPostResume()
+        val ma = maDeNghiTuThongBao ?: return
+        maDeNghiTuThongBao = null
+        if (supportFragmentManager.findFragmentByTag(HopThoaiNhanChuyen.THE) != null) return
+        val deNghi = if (kho.nhanDon && !kho.coChuyen) kho.deNghi().firstOrNull {
+            it.ma == ma && it.hetHanLuc == hanDeNghiTuThongBao
+        } else null
+        if (deNghi == null) thongBao(R.string.tai_xe_tb_de_nghi_khong_con)
+        else HopThoaiNhanChuyen.tao(deNghi).showNow(supportFragmentManager, HopThoaiNhanChuyen.THE)
     }
     private fun henTaiNeuCan() {
         henGio.removeCallbacks(xongTai)

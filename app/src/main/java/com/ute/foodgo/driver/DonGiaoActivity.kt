@@ -41,7 +41,7 @@ class DonGiaoActivity : AppCompatActivity() {
         }
         giaoDien.quayLai.setOnClickListener { veTrangChu() }
         giaoDien.trong.veTrangChu.setOnClickListener { veTrangChu() }
-        giaoDien.dauTrang.thongBao.setOnClickListener { dangPhatTrien() }
+        giaoDien.dauTrang.thongBao.setOnClickListener { startActivity(Intent(this, ThongBaoActivity::class.java)) }
         giaoDien.dinhVi.setOnClickListener {
             giaoDien.banDo.invalidate()
             thongBao(R.string.tai_xe_vi_tri_mau)

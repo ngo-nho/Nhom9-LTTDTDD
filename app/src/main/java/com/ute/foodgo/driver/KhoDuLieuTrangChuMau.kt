@@ -34,6 +34,7 @@ class KhoDuLieuTrangChuMau(context: Context) {
         // Store the whole trip in one edit; a second tap cannot accept another offer.
         luu.edit().putBoolean("co_chuyen", true).putString("ma_chuyen", deNghi.ma)
             .putString("ma_luot_chuyen", UUID.randomUUID().toString())
+            .putLong("nhan_chuyen_luc", System.currentTimeMillis())
             .putBoolean("chuyen_ghep", deNghi.ghep).putBoolean("bo_${deNghi.ma}", true)
             .putString("buoc_giao", BuocGiaoHang.DEN_QUAN.name)
             .putBoolean("lay_0", false).putBoolean("lay_1", false)
@@ -44,6 +45,8 @@ class KhoDuLieuTrangChuMau(context: Context) {
     val chuyenVuaNhan get() = (luu.getString("ma_chuyen", null) ?: if (coChuyen) "mau_ghep" else null)?.let {
         DeNghiChuyen(it, luu.getBoolean("chuyen_ghep", false), 0)
     }
+    val maLuotHienTai get() = luu.getString("ma_luot_chuyen", null) ?: "cu_${chuyenVuaNhan?.ma.orEmpty()}"
+    val nhanChuyenLuc get() = luu.getLong("nhan_chuyen_luc", 0)
     val buocGiao: BuocGiaoHang
         get() = BuocGiaoHang.entries.firstOrNull { it.name == luu.getString("buoc_giao", null) }
             ?: BuocGiaoHang.DEN_QUAN

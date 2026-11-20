@@ -43,7 +43,7 @@ class ThuNhapActivity : AppCompatActivity() {
         giaoDien.homNay.setOnClickListener { doiKy(KyThuNhap.HOM_NAY) }
         giaoDien.tuanNay.setOnClickListener { doiKy(KyThuNhap.TUAN_NAY) }
         giaoDien.thangNay.setOnClickListener { doiKy(KyThuNhap.THANG_NAY) }
-        giaoDien.dauTrang.thongBao.setOnClickListener { dangPhatTrien() }
+        giaoDien.dauTrang.thongBao.setOnClickListener { startActivity(Intent(this, ThongBaoActivity::class.java)) }
         giaoDien.dieuHuong.root.selectedItemId = R.id.tab_thu_nhap
         giaoDien.dieuHuong.root.setOnItemSelectedListener { item ->
             when (item.itemId) {
