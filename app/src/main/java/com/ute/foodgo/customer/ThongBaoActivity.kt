@@ -37,5 +37,8 @@ class ThongBaoActivity : AppCompatActivity() {
         binding.navCaNhan.setOnClickListener {
             startActivity(Intent(this, CaNhanActivity::class.java))
         }
+        binding.cardThongBaoDaHuy.setOnClickListener {
+            startActivity(Intent(this, ThongBaoDaHuyActivity::class.java))
+        }
     }
 }

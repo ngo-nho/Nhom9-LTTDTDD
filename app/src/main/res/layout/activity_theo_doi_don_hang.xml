@@ -96,6 +96,18 @@
                 android:textColor="@color/primary_green"
                 android:textSize="13sp"
                 android:textStyle="bold" />
+            <TextView
+                android:id="@+id/btnHuyDon"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginStart="10dp"
+                android:background="@drawable/bg_card_16dp"
+                android:gravity="center"
+                android:paddingHorizontal="16dp"
+                android:text="Hủy đơn"
+                android:textColor="#DC2626"
+                android:textSize="13sp"
+                android:textStyle="bold" />
 
             <!-- Tóm tắt món & thanh toán -->
             <LinearLayout

@@ -42,7 +42,9 @@ class TheoDoiDonHangActivity : AppCompatActivity() {
                 hienThiTrangThai()
             }
         }
-
+        binding.btnHuyDon.setOnClickListener {
+            startActivity(Intent(this, HuyDonHangActivity::class.java))
+        }
         binding.btnXemLichSu.setOnClickListener {
             startActivity(Intent(this, LichSuDonHangActivity::class.java))
         }

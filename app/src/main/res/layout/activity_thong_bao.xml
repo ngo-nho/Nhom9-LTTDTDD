@@ -81,6 +81,42 @@
                     android:textSize="13sp" />
             </LinearLayout>
 
+            <!-- Thông báo đơn đã hủy -> ThongBaoDaHuyActivity -->
+            <LinearLayout
+                android:id="@+id/cardThongBaoDaHuy"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_card_16dp"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Đơn hàng đã hủy • Vừa xong"
+                    android:textColor="#DC2626"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Đơn #FG33301 tại Quán Ăn Ngon đã được hủy"
+                    android:textColor="@color/text_primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Bấm để xem chi tiết thông báo hủy đơn →"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
             <!-- Thông báo 2: Ưu đãi xanh -->
             <LinearLayout
                 android:id="@+id/cardThongBaoUuDai"

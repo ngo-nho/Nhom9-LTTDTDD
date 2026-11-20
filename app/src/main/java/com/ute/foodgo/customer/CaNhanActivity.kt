@@ -2,7 +2,6 @@ package com.ute.foodgo.customer
 
 import android.content.Intent
 import android.os.Bundle
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.ute.foodgo.databinding.ActivityCaNhanBinding
 
@@ -19,14 +18,8 @@ class CaNhanActivity : AppCompatActivity() {
             finish()
         }
 
-        binding.btnLuuDiaChi.setOnClickListener {
-            val diaChiMoi = binding.etDiaChi.text.toString().trim()
-            if (diaChiMoi.isNotEmpty()) {
-                binding.tvDiaChiMacDinh.text = "Địa chỉ: $diaChiMoi"
-                Toast.makeText(this, "Đã cập nhật địa chỉ giao hàng", Toast.LENGTH_SHORT).show()
-            } else {
-                Toast.makeText(this, "Vui lòng nhập địa chỉ hợp lệ", Toast.LENGTH_SHORT).show()
-            }
+        binding.itemDiemEco.setOnClickListener {
+            startActivity(Intent(this, DiemEcoActivity::class.java))
         }
 
         binding.itemLichSuDon.setOnClickListener {
