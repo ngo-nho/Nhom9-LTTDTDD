@@ -1,0 +1,16 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_marginBottom="12dp" android:padding="16dp" android:orientation="vertical"
+    android:background="@drawable/tai_xe_nen_card" android:foreground="?attr/selectableItemBackground"
+    android:clickable="true" android:focusable="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        <TextView android:id="@+id/loaiChuyen" style="@style/TaiXe.ChuPhu" android:layout_width="0dp" android:layout_weight="1" android:textColor="@color/tai_xe_xanh" android:textStyle="bold" />
+        <TextView android:id="@+id/trangThai" style="@style/TaiXe.ChuPhu" android:layout_marginStart="8dp" android:paddingHorizontal="8dp" android:paddingVertical="4dp" android:background="@drawable/tai_xe_nen_nhan" android:textColor="@color/tai_xe_xanh" />
+    </LinearLayout>
+    <TextView android:id="@+id/maDon" style="@style/TaiXe.NoiDung" android:layout_width="match_parent" android:layout_marginTop="12dp" android:textStyle="bold" />
+    <TextView android:id="@+id/tenQuan" style="@style/TaiXe.NoiDung" android:layout_marginTop="6dp" />
+    <TextView android:id="@+id/thoiGian" style="@style/TaiXe.ChuPhu" android:layout_marginTop="6dp" />
+    <TextView android:id="@+id/tienDo" style="@style/TaiXe.ChuPhu" android:layout_marginTop="8dp" />
+    <TextView android:id="@+id/thuNhap" style="@style/TaiXe.NoiDung" android:layout_width="match_parent" android:layout_marginTop="12dp" android:textColor="@color/tai_xe_xanh" android:textStyle="bold" />
+    <TextView android:id="@+id/tienDaThu" style="@style/TaiXe.ChuPhu" android:layout_width="match_parent" android:layout_marginTop="6dp" />
+</LinearLayout>
