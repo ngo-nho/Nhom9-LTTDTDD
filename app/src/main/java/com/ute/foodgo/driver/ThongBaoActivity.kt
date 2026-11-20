@@ -1,6 +1,7 @@
 package com.ute.foodgo.driver
 
 import android.content.Intent
+import android.app.Activity
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
@@ -117,7 +118,17 @@ class ThongBaoActivity : AppCompatActivity() {
                 startActivity(Intent(this, DonGiaoActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
                 finish()
             }
-            else -> hienThongBao(R.string.tai_xe_dang_phat_trien)
+            LoaiThongBao.HOAN_THANH -> {
+                val coLichSu = thongBao.maDich.isNotBlank() && khoChuyen.lichSuGiaoHang().any {
+                    it.maLuot == thongBao.maDich && it.trangThai == TrangThaiLichSu.HOAN_THANH
+                }
+                if (!coLichSu) { hienThongBao(R.string.tai_xe_tb_chua_co_lich_su); return }
+                startActivity(Intent(this, ChiTietLichSuActivity::class.java)
+                    .putExtra("ma_luot_chuyen", thongBao.maDich)
+                    .putExtra("tu_thong_bao", true)
+                    .putExtra("tab_nguon", intent.getIntExtra("tab_nguon", R.id.tab_tai_khoan)))
+            }
+            LoaiThongBao.HUY -> hienThongBao(R.string.tai_xe_tb_huy_chua_co_chi_tiet)
         }
     }
 
@@ -132,4 +143,10 @@ class ThongBaoActivity : AppCompatActivity() {
     }
     private fun mau(id: Int) = ContextCompat.getColor(this, id)
     private fun hienThongBao(id: Int) = Toast.makeText(this, id, Toast.LENGTH_SHORT).show()
+
+    companion object {
+        fun moTu(man: Activity, tabNguon: Int) {
+            man.startActivity(Intent(man, ThongBaoActivity::class.java).putExtra("tab_nguon", tabNguon))
+        }
+    }
 }

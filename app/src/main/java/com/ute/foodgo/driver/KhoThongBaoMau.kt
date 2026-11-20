@@ -44,7 +44,7 @@ class KhoThongBaoMau(private val context: Context) {
                 val tien = NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN")).format(cacDon.sumOf { it.thuNhap }) + "đ"
                 tatCa += ThongBaoTaiXe("hoan_thanh_${cacDon.first().maLuot}",
                     context.getString(R.string.tai_xe_tb_chuyen_hoan_thanh, cacDon.joinToString(" + ") { "#${it.maDon}" }, tien),
-                    cacDon.maxOf { it.hoanThanhLuc }, LoaiThongBao.HOAN_THANH)
+                    cacDon.maxOf { it.hoanThanhLuc }, LoaiThongBao.HOAN_THANH, cacDon.first().maLuot)
             }
         return tatCa.sortedByDescending { it.thoiDiem }
     }

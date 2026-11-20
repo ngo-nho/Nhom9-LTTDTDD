@@ -25,6 +25,7 @@ class ThuNhapActivity : AppCompatActivity() {
     private lateinit var giaoDien: ActivityTaiXeThuNhapBinding
     private lateinit var kho: KhoDuLieuTrangChuMau
     private var ky = KyThuNhap.HOM_NAY
+    private val tuyChon by lazy { getSharedPreferences("tai_xe_tuy_chon_giao_dien", MODE_PRIVATE) }
     private val muiGio = ZoneId.of("Asia/Ho_Chi_Minh")
     private val dinhDangGio = DateTimeFormatter.ofPattern("dd/MM · HH:mm", Locale.forLanguageTag("vi-VN")).withZone(muiGio)
 
@@ -34,7 +35,8 @@ class ThuNhapActivity : AppCompatActivity() {
         giaoDien = ActivityTaiXeThuNhapBinding.inflate(layoutInflater)
         setContentView(giaoDien.root)
         kho = KhoDuLieuTrangChuMau(this)
-        ky = KyThuNhap.entries.firstOrNull { it.name == savedInstanceState?.getString("ky_thu_nhap") } ?: KyThuNhap.HOM_NAY
+        val kyDaChon = savedInstanceState?.getString("ky_thu_nhap") ?: tuyChon.getString("ky_thu_nhap", null)
+        ky = KyThuNhap.entries.firstOrNull { it.name == kyDaChon } ?: KyThuNhap.HOM_NAY
         ViewCompat.setOnApplyWindowInsetsListener(giaoDien.goc) { view, insets ->
             val vien = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             view.setPadding(vien.left, vien.top, vien.right, 0)
@@ -43,7 +45,7 @@ class ThuNhapActivity : AppCompatActivity() {
         giaoDien.homNay.setOnClickListener { doiKy(KyThuNhap.HOM_NAY) }
         giaoDien.tuanNay.setOnClickListener { doiKy(KyThuNhap.TUAN_NAY) }
         giaoDien.thangNay.setOnClickListener { doiKy(KyThuNhap.THANG_NAY) }
-        giaoDien.dauTrang.thongBao.setOnClickListener { startActivity(Intent(this, ThongBaoActivity::class.java)) }
+        giaoDien.dauTrang.thongBao.setOnClickListener { ThongBaoActivity.moTu(this, R.id.tab_thu_nhap) }
         giaoDien.dieuHuong.root.selectedItemId = R.id.tab_thu_nhap
         giaoDien.dieuHuong.root.setOnItemSelectedListener { item ->
             when (item.itemId) {
@@ -79,6 +81,7 @@ class ThuNhapActivity : AppCompatActivity() {
     private fun doiKy(kyMoi: KyThuNhap) {
         if (ky == kyMoi) return
         ky = kyMoi
+        tuyChon.edit().putString("ky_thu_nhap", ky.name).apply()
         veNoiDung()
     }
 
@@ -104,8 +107,8 @@ class ThuNhapActivity : AppCompatActivity() {
         tongThuHo.text = getString(R.string.tai_xe_thu_ho_trong_ky, tien(trongKy.sumOf { it.tienThuHo }))
         listOf(this.homNay, tuanNay, thangNay).forEachIndexed { i, nut ->
             val chon = ky.ordinal == i
-            nut.isCheckable = true
-            nut.isChecked = chon
+            nut.isCheckable = false
+            nut.isSelected = chon
             nut.setTextColor(ContextCompat.getColor(this@ThuNhapActivity, if (chon) R.color.tai_xe_xanh else R.color.tai_xe_chu_phu))
             nut.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this@ThuNhapActivity, R.color.tai_xe_xanh_nhat))
             nut.strokeColor = ColorStateList.valueOf(ContextCompat.getColor(this@ThuNhapActivity, R.color.tai_xe_xanh))

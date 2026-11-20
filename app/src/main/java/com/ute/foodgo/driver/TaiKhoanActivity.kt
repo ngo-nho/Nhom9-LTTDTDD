@@ -36,8 +36,8 @@ class TaiKhoanActivity : AppCompatActivity() {
         ganMuc(giaoDien.doiMatKhau, R.string.tai_xe_doi_mat_khau, R.drawable.tai_xe_ic_khoa)
         ganMuc(giaoDien.lienHeQuanTri, R.string.tai_xe_lien_he_quan_tri, R.drawable.tai_xe_ic_ho_tro)
         giaoDien.lichSu.root.setOnClickListener { startActivity(Intent(this, LichSuGiaoHangActivity::class.java)) }
-        giaoDien.phuongTien.setOnClickListener { thongBao(R.string.tai_xe_dang_phat_trien) }
-        giaoDien.dauTrang.thongBao.setOnClickListener { startActivity(Intent(this, ThongBaoActivity::class.java)) }
+        giaoDien.phuongTien.setOnClickListener { thongBao(R.string.tai_xe_phuong_tien_chi_xem) }
+        giaoDien.dauTrang.thongBao.setOnClickListener { ThongBaoActivity.moTu(this, R.id.tab_tai_khoan) }
         giaoDien.phienBan.text = getString(R.string.tai_xe_phien_ban, BuildConfig.VERSION_NAME)
         giaoDien.dangXuat.setOnClickListener {
             if (kho.coChuyen) {
@@ -76,7 +76,12 @@ class TaiKhoanActivity : AppCompatActivity() {
     private fun ganMuc(muc: ItemTaiXeMucTaiKhoanBinding, tieuDe: Int, bieuTuong: Int) {
         muc.tieuDe.setText(tieuDe)
         muc.bieuTuong.setImageResource(bieuTuong)
-        muc.root.setOnClickListener { thongBao(R.string.tai_xe_dang_phat_trien) }
+        val thongDiep = when (tieuDe) {
+            R.string.tai_xe_doi_mat_khau -> R.string.tai_xe_mat_khau_chua_ket_noi
+            R.string.tai_xe_lien_he_quan_tri -> R.string.tai_xe_quan_tri_chua_cau_hinh
+            else -> R.string.tai_xe_dang_phat_trien
+        }
+        muc.root.setOnClickListener { thongBao(thongDiep) }
     }
     private fun moMan(lop: Class<*>) {
         startActivity(Intent(this, lop).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))

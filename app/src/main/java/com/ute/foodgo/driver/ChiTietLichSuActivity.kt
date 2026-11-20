@@ -36,7 +36,10 @@ class ChiTietLichSuActivity : AppCompatActivity() {
             insets
         }
         giaoDien.quayLai.setOnClickListener { finish() }
-        giaoDien.dauTrang.thongBao.setOnClickListener { startActivity(Intent(this, ThongBaoActivity::class.java)) }
+        giaoDien.dauTrang.thongBao.setOnClickListener {
+            if (intent.getBooleanExtra("tu_thong_bao", false)) finish()
+            else ThongBaoActivity.moTu(this, giaoDien.dieuHuong.root.selectedItemId)
+        }
         giaoDien.tiepTucChuyen.setOnClickListener {
             if (kho.coChuyen && kho.maLuotHienTai == intent.getStringExtra("ma_luot_chuyen")) {
                 moMan(DonGiaoActivity::class.java)
@@ -46,7 +49,8 @@ class ChiTietLichSuActivity : AppCompatActivity() {
             }
         }
         val tabNguon = intent.getIntExtra("tab_nguon", R.id.tab_tai_khoan)
-        giaoDien.dieuHuong.root.selectedItemId = if (tabNguon == R.id.tab_thu_nhap) tabNguon else R.id.tab_tai_khoan
+        giaoDien.dieuHuong.root.selectedItemId = if (tabNguon in listOf(R.id.tab_trang_chu, R.id.tab_don_giao, R.id.tab_thu_nhap, R.id.tab_tai_khoan))
+            tabNguon else R.id.tab_tai_khoan
         giaoDien.dieuHuong.root.setOnItemSelectedListener { moTheoTab(it.itemId); false }
         giaoDien.dieuHuong.root.setOnItemReselectedListener { moTheoTab(it.itemId) }
     }

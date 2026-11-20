@@ -17,4 +17,7 @@
     <string name="tai_xe_da_mo_phong_dang_xuat">Đã mô phỏng đăng xuất và tắt nhận đơn</string>
     <string name="tai_xe_phien_ban">FoodGo Tài xế · v%1$s</string>
     <string name="tai_xe_mui_ten_muc">›</string>
+    <string name="tai_xe_phuong_tien_chi_xem">Thông tin phương tiện hiện chỉ xem, chưa hỗ trợ cập nhật.</string>
+    <string name="tai_xe_mat_khau_chua_ket_noi">Đổi mật khẩu sẽ được kết nối khi tích hợp đăng nhập.</string>
+    <string name="tai_xe_quan_tri_chua_cau_hinh">Chưa cấu hình kênh liên hệ quản trị viên trong bản demo.</string>
 </resources>

@@ -42,7 +42,7 @@ class LichSuGiaoHangActivity : AppCompatActivity() {
             insets
         }
         giaoDien.quayLai.setOnClickListener { finish() }
-        giaoDien.dauTrang.thongBao.setOnClickListener { startActivity(Intent(this, ThongBaoActivity::class.java)) }
+        giaoDien.dauTrang.thongBao.setOnClickListener { ThongBaoActivity.moTu(this, R.id.tab_tai_khoan) }
         giaoDien.tatCa.setOnClickListener { doiBoLoc(BoLocLichSu.TAT_CA) }
         giaoDien.hoanThanh.setOnClickListener { doiBoLoc(BoLocLichSu.HOAN_THANH) }
         giaoDien.dangGiao.setOnClickListener { doiBoLoc(BoLocLichSu.DANG_GIAO) }

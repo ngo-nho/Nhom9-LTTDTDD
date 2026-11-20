@@ -101,7 +101,7 @@ class TrangChuActivity : AppCompatActivity() {
             veNoiDung()
             henTaiNeuCan()
         }
-        giaoDien.dauTrang.thongBao.setOnClickListener { startActivity(Intent(this, ThongBaoActivity::class.java)) }
+        giaoDien.dauTrang.thongBao.setOnClickListener { ThongBaoActivity.moTu(this, R.id.tab_trang_chu) }
         giaoDien.chuyenDangThucHien.tiepTuc.setOnClickListener { moDonGiao() }
         giaoDien.dieuHuong.root.setOnItemSelectedListener { item ->
             when (item.itemId) {
