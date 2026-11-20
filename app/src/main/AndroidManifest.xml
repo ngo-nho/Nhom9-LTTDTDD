@@ -13,14 +13,64 @@
         android:theme="@style/Theme.FoodGo">
         <activity
             android:name=".MainActivity"
-            android:exported="true"
-            android:windowSoftInputMode="adjustResize">
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".customer.TrangChuActivity"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".customer.TimKiemActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.ChiTietQuanActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.LichSuDonHangActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.ThongBaoActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.CaNhanActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.ChiTietMonAnActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.GioHangActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.XacNhanDatHangActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.TheoDoiDonHangActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.HuyDonHangActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.LichSuDonHangDaHuyActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.ThongBaoDaHuyActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.DiemEcoActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.DoiUuDaiThanhCongActivity"
+            android:exported="false" />
+        <activity android:name=".admin.QuanLyTaiKhoanActivity" android:exported="false" />
+        <activity android:name=".admin.TaiXeBanDoActivity" android:exported="false" />
+        <activity android:name=".admin.DieuPhoiActivity" android:exported="false" />
+        <activity
+            android:name=".admin.DashboardAdminActivity"
+            android:exported="false" />
     </application>
-
 </manifest>
