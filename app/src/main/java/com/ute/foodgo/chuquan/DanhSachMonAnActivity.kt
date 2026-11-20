@@ -15,6 +15,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ute.foodgo.R
 import com.ute.foodgo.databinding.ActivityDanhSachMonAnBinding
+import com.ute.foodgo.chuquan.TaiKhoanChuQuanActivity
 import com.ute.foodgo.databinding.ItemMonAnBinding
 import java.text.NumberFormat
 import java.util.Locale
@@ -357,6 +358,10 @@ class DanhSachMonAnActivity : AppCompatActivity() {
 
         binding.navTaiKhoan.setOnClickListener {
             thongBao("Chức năng tài khoản sẽ triển khai sau")
+        }
+        binding.navTaiKhoan.setOnClickListener {
+            startActivity(Intent(this, TaiKhoanChuQuanActivity::class.java))
+            finish()
         }
     }
 

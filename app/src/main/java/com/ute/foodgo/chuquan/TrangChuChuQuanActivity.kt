@@ -1,6 +1,6 @@
 
 package com.ute.foodgo.chuquan
-
+import com.ute.foodgo.chuquan.TaiKhoanChuQuanActivity
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.os.Bundle
@@ -9,6 +9,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.ute.foodgo.R
 import com.ute.foodgo.databinding.ActivityTrangChuChuQuanBinding
+
 
 class TrangChuChuQuanActivity : AppCompatActivity() {
 
@@ -25,6 +26,7 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
 
         binding = ActivityTrangChuChuQuanBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
 
         dangMoCua = preferences.getBoolean("dangMoCua", true)
 
@@ -199,6 +201,10 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
             startActivity(
                 Intent(this, DoanhThuActivity::class.java)
             )
+        }
+        binding.navTaiKhoan.setOnClickListener {
+            startActivity(Intent(this, TaiKhoanChuQuanActivity::class.java))
+            finish()
         }
     }
 

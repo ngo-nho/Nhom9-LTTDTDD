@@ -19,6 +19,7 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import com.ute.foodgo.databinding.ActivityQuanLyDonHangBinding
+import com.ute.foodgo.chuquan.TaiKhoanChuQuanActivity
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -125,11 +126,17 @@ class QuanLyDonHangActivity : AppCompatActivity() {
         binding = ActivityQuanLyDonHangBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // VỀ TRANG TỔNG QUAN
+        // ĐIỀU HƯỚNG BOTTOM NAVIGATION
+
+        // Trang tổng quan
         binding.navTongQuan.setOnClickListener {
-            startActivity(
-                Intent(this, TrangChuChuQuanActivity::class.java)
-            )
+            startActivity(Intent(this, TrangChuChuQuanActivity::class.java))
+            finish()
+        }
+
+        // Trang tài khoản
+        binding.navTaiKhoan.setOnClickListener {
+            startActivity(Intent(this, TaiKhoanChuQuanActivity::class.java))
             finish()
         }
 
@@ -158,7 +165,6 @@ class QuanLyDonHangActivity : AppCompatActivity() {
 
         hienThiTab(tabCanMo)
     }
-
     // CHUYỂN TAB
     private fun hienThiTab(tab: String) {
         tabDangChon = tab
