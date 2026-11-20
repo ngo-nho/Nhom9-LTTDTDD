@@ -96,6 +96,13 @@ class KhoDuLieuTrangChuMau(context: Context) {
         val xong = chuyen.cacDon.indices.all { it == viTri || daGiao(it) }
         val capNhat = luu.edit().putBoolean("giao_$viTri", true)
         if (xong) capNhat.putBoolean("co_chuyen", false).putString("buoc_giao", BuocGiaoHang.HOAN_THANH.name)
+        capNhat.putString("chi_tiet_$maLuotHienTai", JSONArray().apply {
+            chuyen.cacDon.forEach { don -> put(JSONObject()
+                .put("ma", don.ma).put("khach", don.tenKhach).put("dia_chi", don.diaChi)
+                .put("tien_mon", don.tienMon).put("phi_giao", don.phiGiao)
+                .put("tra_truoc", don.daThanhToan).put("khong_nhua", don.khongLayNhua)
+                .put("mon", don.monAn)) }
+        }.toString())
         lichSu.ghiNhan(chuyen, viTri, xong, capNhat)
         capNhat.apply()
         return true
@@ -156,6 +163,22 @@ class KhoDuLieuTrangChuMau(context: Context) {
             .thenByDescending { it.thoiDiem })
     }
 
+
+    fun chiTietDonLichSu(chuyen: ChuyenLichSu): List<DonTrongDeNghi> {
+        if (chuyen.maLuot == maLuotHienTai) return chuyenVuaNhan?.cacDon.orEmpty()
+        if (chuyen.maLuot.startsWith("mau_")) return chuyen.cacMaDon.mapIndexed { i, ma ->
+            DuLieuDonMau.donLichSu(ma, chuyen.soDon, i)
+        }
+        return runCatching {
+            val mang = JSONArray(luu.getString("chi_tiet_${chuyen.maLuot}", "[]"))
+            (0 until mang.length()).map { i ->
+                val don = mang.getJSONObject(i)
+                DonTrongDeNghi(don.getString("ma"), don.getString("khach"), don.getString("dia_chi"),
+                    don.getInt("tien_mon"), don.getInt("phi_giao"), don.getBoolean("tra_truoc"),
+                    don.getBoolean("khong_nhua"), don.getString("mon"))
+            }
+        }.getOrDefault(emptyList())
+    }
 
     private fun taoDeNghi() {
         val bayGio = System.currentTimeMillis()

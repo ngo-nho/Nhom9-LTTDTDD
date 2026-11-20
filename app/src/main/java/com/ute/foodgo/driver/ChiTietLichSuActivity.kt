@@ -70,7 +70,7 @@ class ChiTietLichSuActivity : AppCompatActivity() {
         if (chuyen == null) return
 
         val laChuyenHienTai = kho.maLuotHienTai == chuyen.maLuot
-        val thongTinDayDu = if (laChuyenHienTai) kho.chuyenVuaNhan else null
+        val thongTinDayDu = kho.chiTietDonLichSu(chuyen)
         val cacKhoan = kho.cacKhoanThuNhap.filter { it.maLuot == chuyen.maLuot }
         val tiepTucDuoc = laChuyenHienTai && kho.coChuyen
         giaoDien.tiepTucChuyen.isVisible = tiepTucDuoc
@@ -94,12 +94,12 @@ class ChiTietLichSuActivity : AppCompatActivity() {
         giaoDien.tienDo.text = getString(R.string.tai_xe_lich_su_da_giao, chuyen.soDonDaGiao, chuyen.soDon)
         giaoDien.thuNhap.text = getString(R.string.tai_xe_lich_su_thu_nhap, tien(chuyen.thuNhap))
         giaoDien.tienDaThu.text = getString(R.string.tai_xe_lich_su_tien_da_thu, tien(chuyen.tienDaThu))
-        giaoDien.duLieuThieu.isVisible = thongTinDayDu == null || chuyen.cacMaDon.size < chuyen.soDon
+        giaoDien.duLieuThieu.isVisible = thongTinDayDu.size < chuyen.soDon || chuyen.cacMaDon.size < chuyen.soDon
 
         chuyen.cacMaDon.forEach { maDon ->
             val muc = cacKhoan.firstOrNull { it.maDon == maDon }
-            val viTri = thongTinDayDu?.cacDon?.indexOfFirst { it.ma == maDon } ?: -1
-            val don = thongTinDayDu?.cacDon?.getOrNull(viTri)
+            val viTri = thongTinDayDu.indexOfFirst { it.ma == maDon }
+            val don = thongTinDayDu.getOrNull(viTri)
             val hang = ItemTaiXeChiTietLichSuBinding.inflate(layoutInflater, giaoDien.cacDon, false)
             hang.maDon.text = getString(R.string.tai_xe_ma_don, maDon)
             hang.trangThai.setText(when {

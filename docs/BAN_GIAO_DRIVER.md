@@ -19,7 +19,7 @@ Tài liệu dành cho thành viên clone code và lead ghép ứng dụng. Khôn
 | Tài khoản | Hồ sơ mẫu, số chuyến, phương tiện, liên kết lịch sử/liên hệ; popup đăng xuất mô phỏng, chặn khi có chuyến |
 | Thông báo | Đề nghị, chuyến đang chạy, hoàn thành và thông báo hủy mẫu; đọc từng mục/đọc tất cả, lưu trạng thái đọc, rỗng |
 | Lịch sử | Tất cả/Hoàn thành/Đang giao, gom theo lượt chuyến, phân biệt đơn lẻ/ghép, tải thêm từng 20 chuyến, giữ bộ lọc/vị trí cuộn |
-| Chi tiết lịch sử | Chỉ xem từng đơn, tiến độ, thời gian và tiền; thiếu thông tin thì ghi rõ; chỉ chuyến hiện tại có nút tiếp tục |
+| Chi tiết lịch sử | Đủ khách/món/địa chỉ cho nền mẫu; lưu snapshot chuyến giao mới; xem tiến độ, thời gian và tiền; chỉ chuyến hiện tại có nút tiếp tục |
 | Phương tiện | Chỉ xem xe máy Honda Wave Alpha, biển số mẫu 43A-123.45; Back/navbar và mở liên hệ quản trị |
 | Liên hệ quản trị | Sheet số điện thoại/email; khóa kênh chưa cấu hình hoặc sai định dạng; mở trình gọi/soạn email khi có thông tin hợp lệ |
 
@@ -143,7 +143,7 @@ Ba kho local dùng SharedPreferences trên thiết bị, không nằm trong Git.
 - Quy trình duyệt hủy, bàn giao/hoàn hàng, hoàn tiền, hỗ trợ khi giao thất bại và kết thúc chuyến ghép một phần. Hiện chỉ có báo cáo chờ xử lý và tiến độ đang giao 1/2.
 - Eco Points/voucher và cộng +50 điểm: thuộc Customer/hệ thống, Driver chỉ hiển thị yêu cầu không lấy nhựa.
 - Cập nhật/xác minh phương tiện thật, chỉnh sửa hồ sơ, đánh giá thật; thông tin hỗ trợ chưa được cung cấp.
-- Lưu đầy đủ món/khách/địa chỉ cho mọi lịch sử cũ. Dữ liệu hiện chỉ giữ thông tin chi tiết cho chuyến mẫu gần nhất khi còn tương ứng.
+- Bản ghi local từ phiên bản cũ chưa lưu snapshot có thể thiếu món/khách/địa chỉ; không tự suy đoán thông tin thật cho các bản ghi này. Lịch sử nền mẫu đã có chi tiết, chuyến mới lưu snapshot khi giao.
 - Kịch bản đơn lẻ thanh toán trước riêng. Mẫu trả trước hiện nằm ở đơn thứ hai của chuyến ghép.
 - Bảo đảm cạnh tranh nhiều tài xế nhận đơn và giao dịch tài chính trên server. Chống lặp local không thay thế giao dịch database khi tích hợp.
 
@@ -186,3 +186,7 @@ Các commit chức năng trước phần Phương tiện:
 | Chi tiết lịch sử | `74218ff` | `288940e` |
 
 Commit `1ac0a67` rà soát navigation demo. Phương tiện có Start `cd4e498`; xem commit `Finish: Phuong Tien Tai Xe` trong `git log` để lấy bản hoàn tất kèm sheet liên hệ và tài liệu này.
+
+## Bổ sung dữ liệu mock
+
+Xem `docs/DU_LIEU_MAU_DRIVER.md` cho ba đơn chuẩn, lịch sử nền đầy đủ, lưu snapshot từng chuyến và cách test. Dữ liệu mẫu này chỉ áp dụng Driver; Mến nối đăng nhập riêng, chưa đồng bộ các actor.

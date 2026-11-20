@@ -32,7 +32,15 @@ class KhoThongBaoMau(private val context: Context) {
                 .put("luc", it.thoiDiem).put("ma_dich", it.maDich).put("het_han", it.hetHanLuc)) }
         }.toString()).apply()
         val tatCa = ganDay.toMutableList()
-        tatCa += ThongBaoTaiXe("mau_hoan_thanh", context.getString(R.string.tai_xe_tb_giao_xong_mau), moc - 25 * 60000, LoaiThongBao.HOAN_THANH)
+        khoChuyen.lichSuGiaoHang().firstOrNull {
+            it.maLuot.startsWith("mau_") && it.trangThai == TrangThaiLichSu.HOAN_THANH
+        }?.let { chuyen ->
+            val tien = NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN")).format(chuyen.thuNhap) + "đ"
+            tatCa += ThongBaoTaiXe("mau_hoan_thanh_${chuyen.maLuot}",
+                context.getString(R.string.tai_xe_tb_chuyen_hoan_thanh,
+                    chuyen.cacMaDon.joinToString(" + ") { "#$it" }, tien),
+                chuyen.thoiDiem, LoaiThongBao.HOAN_THANH, chuyen.maLuot)
+        }
         tatCa += ThongBaoTaiXe("mau_khach_huy", context.getString(R.string.tai_xe_tb_khach_huy_mau), moc - 60 * 60000, LoaiThongBao.HUY)
         if (khoChuyen.coChuyen) {
             tatCa += ThongBaoTaiXe("dang_giao_${khoChuyen.maLuotHienTai}", context.getString(R.string.tai_xe_tb_tiep_tuc_chuyen),
