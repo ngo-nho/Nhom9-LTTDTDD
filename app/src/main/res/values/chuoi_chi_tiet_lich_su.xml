@@ -1,0 +1,17 @@
+<resources>
+    <string name="tai_xe_chi_tiet_lich_su">Chi tiết lịch sử</string>
+    <string name="tai_xe_chua_co_thong_tin">Chưa có thông tin</string>
+    <string name="tai_xe_chi_tiet_cap_nhat">Cập nhật gần nhất: %1$s</string>
+    <string name="tai_xe_chi_tiet_hoan_thanh_luc">Hoàn thành lúc: %1$s</string>
+    <string name="tai_xe_chi_tiet_du_lieu_thieu">Một số thông tin chưa được lưu trong dữ liệu mẫu.</string>
+    <string name="tai_xe_chi_tiet_khong_tim_thay">Không tìm thấy chuyến</string>
+    <string name="tai_xe_chi_tiet_khong_tim_thay_mo_ta">Dữ liệu mẫu đã thay đổi hoặc không còn khả dụng. Hãy quay lại danh sách.</string>
+    <string name="tai_xe_chi_tiet_cac_don">CÁC ĐƠN TRONG CHUYẾN</string>
+    <string name="tai_xe_chi_tiet_khach">Khách hàng: %1$s</string>
+    <string name="tai_xe_chi_tiet_dia_chi">Địa chỉ: %1$s</string>
+    <string name="tai_xe_chi_tiet_mon_an">Món ăn:\n%1$s</string>
+    <string name="tai_xe_chi_tiet_giao_luc">Giao thành công lúc: %1$s</string>
+    <string name="tai_xe_chi_tiet_cho_lay">Chờ lấy hàng</string>
+    <string name="tai_xe_chi_tiet_da_lay">Đã lấy hàng · Chờ giao</string>
+    <string name="tai_xe_chi_tiet_chua_co_ket_qua">Chưa có kết quả giao hàng</string>
+</resources>

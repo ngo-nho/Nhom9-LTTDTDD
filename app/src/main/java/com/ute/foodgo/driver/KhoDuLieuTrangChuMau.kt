@@ -132,6 +132,31 @@ class KhoDuLieuTrangChuMau(context: Context) {
         }
     }
     private fun docBaoCao() = runCatching { JSONArray(luu.getString("bao_cao_su_co", "[]")) }.getOrDefault(JSONArray())
+    fun lichSuGiaoHang(): List<ChuyenLichSu> {
+        val cacKhoan = cacKhoanThuNhap
+        val lichSu = cacKhoan.groupBy { it.maLuot }.map { (maLuot, cacDon) ->
+            val hoanThanh = cacDon.size == cacDon.first().soDonTrongChuyen && cacDon.all { it.hoanThanhLuc > 0 }
+            ChuyenLichSu(maLuot, cacDon.map { it.maDon }, cacDon.first().tenQuan,
+                cacDon.first().soDonTrongChuyen, cacDon.size, cacDon.maxOf { it.giaoLuc },
+                cacDon.sumOf { it.thuNhap }, cacDon.sumOf { it.tienThuHo },
+                if (hoanThanh) TrangThaiLichSu.HOAN_THANH else TrangThaiLichSu.CHUA_HOAN_TAT)
+        }.toMutableList()
+        val hienTai = chuyenVuaNhan
+        if (coChuyen && hienTai != null) {
+            val maLuot = maLuotHienTai
+            val daGiao = cacKhoan.filter { it.maLuot == maLuot }
+            lichSu.removeAll { it.maLuot == maLuot }
+            lichSu += ChuyenLichSu(maLuot, hienTai.cacDon.map { it.ma }, hienTai.tenQuan,
+                hienTai.cacDon.size, soDonDaGiao,
+                daGiao.maxOfOrNull { it.giaoLuc } ?: nhanChuyenLuc.takeIf { it > 0 } ?: System.currentTimeMillis(),
+                daGiao.sumOf { it.thuNhap }, hienTai.cacDon.indices.sumOf { if (daThu(it)) hienTai.cacDon[it].canThu else 0 },
+                TrangThaiLichSu.DANG_GIAO)
+        }
+        return lichSu.sortedWith(compareByDescending<ChuyenLichSu> { it.trangThai == TrangThaiLichSu.DANG_GIAO }
+            .thenByDescending { it.thoiDiem })
+    }
+
+
     private fun taoDeNghi() {
         val bayGio = System.currentTimeMillis()
         luu.edit().putLong("het_han_don", bayGio + 25_000)

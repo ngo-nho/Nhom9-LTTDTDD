@@ -129,7 +129,10 @@ class ThuNhapActivity : AppCompatActivity() {
                 getString(R.string.tai_xe_so_don_trong_chuyen, cacDon.size)
             else getString(R.string.tai_xe_chuyen_chua_xong, cacDon.size, cacDon.first().soDonTrongChuyen)
             hang.thuHo.text = getString(R.string.tai_xe_thu_ho_hang, tien(khoanTrongKy.sumOf { it.tienThuHo }))
-            hang.root.setOnClickListener { dangPhatTrien() }
+            hang.root.setOnClickListener {
+                startActivity(Intent(this@ThuNhapActivity, ChiTietLichSuActivity::class.java)
+                    .putExtra("ma_luot_chuyen", cacDon.first().maLuot).putExtra("tab_nguon", R.id.tab_thu_nhap))
+            }
             danhSach.addView(hang.root)
         }
         gioiHanDanhSach.isVisible = chuyenTrongKy.size > 10

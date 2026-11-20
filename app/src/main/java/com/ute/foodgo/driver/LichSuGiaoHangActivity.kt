@@ -3,7 +3,6 @@ package com.ute.foodgo.driver
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -82,29 +81,7 @@ class LichSuGiaoHangActivity : AppCompatActivity() {
         veDanhSach(cuonVeDau = true)
     }
 
-    private fun layLichSu(): List<ChuyenLichSu> {
-        val cacKhoan = kho.cacKhoanThuNhap
-        val lichSu = cacKhoan.groupBy { it.maLuot }.map { (maLuot, cacDon) ->
-            val hoanThanh = cacDon.size == cacDon.first().soDonTrongChuyen && cacDon.all { it.hoanThanhLuc > 0 }
-            ChuyenLichSu(maLuot, cacDon.map { it.maDon }, cacDon.first().tenQuan,
-                cacDon.first().soDonTrongChuyen, cacDon.size, cacDon.maxOf { it.giaoLuc },
-                cacDon.sumOf { it.thuNhap }, cacDon.sumOf { it.tienThuHo },
-                if (hoanThanh) TrangThaiLichSu.HOAN_THANH else TrangThaiLichSu.CHUA_HOAN_TAT)
-        }.toMutableList()
-        val hienTai = kho.chuyenVuaNhan
-        if (kho.coChuyen && hienTai != null) {
-            val maLuot = kho.maLuotHienTai
-            val daGiao = cacKhoan.filter { it.maLuot == maLuot }
-            lichSu.removeAll { it.maLuot == maLuot }
-            lichSu += ChuyenLichSu(maLuot, hienTai.cacDon.map { it.ma }, hienTai.tenQuan,
-                hienTai.cacDon.size, kho.soDonDaGiao,
-                daGiao.maxOfOrNull { it.giaoLuc } ?: kho.nhanChuyenLuc.takeIf { it > 0 } ?: System.currentTimeMillis(),
-                daGiao.sumOf { it.thuNhap }, hienTai.cacDon.indices.sumOf { if (kho.daThu(it)) hienTai.cacDon[it].canThu else 0 },
-                TrangThaiLichSu.DANG_GIAO)
-        }
-        return lichSu.sortedWith(compareByDescending<ChuyenLichSu> { it.trangThai == TrangThaiLichSu.DANG_GIAO }
-            .thenByDescending { it.thoiDiem })
-    }
+    private fun layLichSu() = kho.lichSuGiaoHang()
 
     private fun veDanhSach(cuonVeDau: Boolean = false) {
         val viTri = if (cuonVeDau) 0 else cuonCanKhoiPhuc ?: giaoDien.vungCuon.scrollY
@@ -146,7 +123,10 @@ class LichSuGiaoHangActivity : AppCompatActivity() {
                     else -> R.string.tai_xe_dang_giao_hang
                 }
             })
-            hang.root.setOnClickListener { Toast.makeText(this, R.string.tai_xe_dang_phat_trien, Toast.LENGTH_SHORT).show() }
+            hang.root.setOnClickListener {
+                startActivity(Intent(this, ChiTietLichSuActivity::class.java)
+                    .putExtra("ma_luot_chuyen", chuyen.maLuot).putExtra("tab_nguon", R.id.tab_tai_khoan))
+            }
             giaoDien.danhSach.addView(hang.root)
         }
         val conLai = (cacChuyen.size - gioiHan).coerceAtLeast(0)

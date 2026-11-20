@@ -1,0 +1,136 @@
+package com.ute.foodgo.driver
+
+import android.content.Intent
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
+import com.ute.foodgo.R
+import com.ute.foodgo.databinding.ActivityTaiXeChiTietLichSuBinding
+import com.ute.foodgo.databinding.ItemTaiXeChiTietLichSuBinding
+import java.text.NumberFormat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/** Read-only: opening a receipt must not update delivery or financial records. */
+class ChiTietLichSuActivity : AppCompatActivity() {
+    private lateinit var giaoDien: ActivityTaiXeChiTietLichSuBinding
+    private lateinit var kho: KhoDuLieuTrangChuMau
+    private val dinhDangGio = DateTimeFormatter.ofPattern("dd/MM/yyyy · HH:mm", Locale.forLanguageTag("vi-VN"))
+        .withZone(ZoneId.of("Asia/Ho_Chi_Minh"))
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        giaoDien = ActivityTaiXeChiTietLichSuBinding.inflate(layoutInflater)
+        setContentView(giaoDien.root)
+        kho = KhoDuLieuTrangChuMau(this)
+        ViewCompat.setOnApplyWindowInsetsListener(giaoDien.goc) { view, insets ->
+            val vien = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            view.setPadding(vien.left, vien.top, vien.right, 0)
+            insets
+        }
+        giaoDien.quayLai.setOnClickListener { finish() }
+        giaoDien.dauTrang.thongBao.setOnClickListener { startActivity(Intent(this, ThongBaoActivity::class.java)) }
+        giaoDien.tiepTucChuyen.setOnClickListener {
+            if (kho.coChuyen && kho.maLuotHienTai == intent.getStringExtra("ma_luot_chuyen")) {
+                moMan(DonGiaoActivity::class.java)
+            } else {
+                Toast.makeText(this, R.string.tai_xe_du_lieu_khong_hop_le, Toast.LENGTH_SHORT).show()
+                veNoiDung()
+            }
+        }
+        val tabNguon = intent.getIntExtra("tab_nguon", R.id.tab_tai_khoan)
+        giaoDien.dieuHuong.root.selectedItemId = if (tabNguon == R.id.tab_thu_nhap) tabNguon else R.id.tab_tai_khoan
+        giaoDien.dieuHuong.root.setOnItemSelectedListener { moTheoTab(it.itemId); false }
+        giaoDien.dieuHuong.root.setOnItemReselectedListener { moTheoTab(it.itemId) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        veNoiDung()
+    }
+
+    private fun veNoiDung() {
+        val maLuot = intent.getStringExtra("ma_luot_chuyen")
+        val chuyen = kho.lichSuGiaoHang().firstOrNull { it.maLuot == maLuot }
+        giaoDien.noiDung.isVisible = chuyen != null
+        giaoDien.trong.isVisible = chuyen == null
+        giaoDien.tiepTucChuyen.isVisible = false
+        giaoDien.cacDon.removeAllViews()
+        if (chuyen == null) return
+
+        val laChuyenHienTai = kho.maLuotHienTai == chuyen.maLuot
+        val thongTinDayDu = if (laChuyenHienTai) kho.chuyenVuaNhan else null
+        val cacKhoan = kho.cacKhoanThuNhap.filter { it.maLuot == chuyen.maLuot }
+        val tiepTucDuoc = laChuyenHienTai && kho.coChuyen
+        giaoDien.tiepTucChuyen.isVisible = tiepTucDuoc
+        giaoDien.loaiChuyen.setText(if (chuyen.soDon == 2) R.string.tai_xe_lich_su_chuyen_ghep else R.string.tai_xe_lich_su_don_le)
+        giaoDien.trangThai.setText(when (chuyen.trangThai) {
+            TrangThaiLichSu.HOAN_THANH -> R.string.tai_xe_lich_su_hoan_thanh
+            TrangThaiLichSu.CHUA_HOAN_TAT -> R.string.tai_xe_lich_su_chua_hoan_tat
+            TrangThaiLichSu.DANG_GIAO -> when (kho.buocGiao) {
+                BuocGiaoHang.DEN_QUAN -> R.string.tai_xe_dang_den_quan
+                BuocGiaoHang.LAY_HANG -> R.string.tai_xe_dang_lay_hang
+                else -> R.string.tai_xe_dang_giao_hang
+            }
+        })
+        giaoDien.maDon.text = chuyen.cacMaDon.joinToString(" + ") { "#$it" }
+        giaoDien.tenQuan.text = chuyen.tenQuan
+        val capNhatLuc = if (tiepTucDuoc && cacKhoan.isEmpty()) kho.nhanChuyenLuc else chuyen.thoiDiem
+        giaoDien.capNhat.text = getString(R.string.tai_xe_chi_tiet_cap_nhat, thoiGian(capNhatLuc))
+        val hoanThanhLuc = cacKhoan.maxOfOrNull { it.hoanThanhLuc } ?: 0
+        giaoDien.hoanThanhLuc.text = getString(R.string.tai_xe_chi_tiet_hoan_thanh_luc,
+            if (hoanThanhLuc > 0) thoiGian(hoanThanhLuc) else getString(R.string.tai_xe_lich_su_chua_hoan_tat))
+        giaoDien.tienDo.text = getString(R.string.tai_xe_lich_su_da_giao, chuyen.soDonDaGiao, chuyen.soDon)
+        giaoDien.thuNhap.text = getString(R.string.tai_xe_lich_su_thu_nhap, tien(chuyen.thuNhap))
+        giaoDien.tienDaThu.text = getString(R.string.tai_xe_lich_su_tien_da_thu, tien(chuyen.tienDaThu))
+        giaoDien.duLieuThieu.isVisible = thongTinDayDu == null || chuyen.cacMaDon.size < chuyen.soDon
+
+        chuyen.cacMaDon.forEach { maDon ->
+            val muc = cacKhoan.firstOrNull { it.maDon == maDon }
+            val viTri = thongTinDayDu?.cacDon?.indexOfFirst { it.ma == maDon } ?: -1
+            val don = thongTinDayDu?.cacDon?.getOrNull(viTri)
+            val hang = ItemTaiXeChiTietLichSuBinding.inflate(layoutInflater, giaoDien.cacDon, false)
+            hang.maDon.text = getString(R.string.tai_xe_ma_don, maDon)
+            hang.trangThai.setText(when {
+                muc != null -> R.string.tai_xe_da_giao
+                tiepTucDuoc && kho.buocGiao == BuocGiaoHang.GIAO_HANG && viTri == kho.diemDangGiao -> R.string.tai_xe_dang_giao_hang
+                tiepTucDuoc && viTri >= 0 && kho.daLay(viTri) -> R.string.tai_xe_chi_tiet_da_lay
+                tiepTucDuoc -> R.string.tai_xe_chi_tiet_cho_lay
+                else -> R.string.tai_xe_chi_tiet_chua_co_ket_qua
+            })
+            val chuaCo = getString(R.string.tai_xe_chua_co_thong_tin)
+            hang.tenKhach.text = getString(R.string.tai_xe_chi_tiet_khach, don?.tenKhach ?: chuaCo)
+            hang.diaChi.text = getString(R.string.tai_xe_chi_tiet_dia_chi, don?.diaChi ?: chuaCo)
+            hang.monAn.text = getString(R.string.tai_xe_chi_tiet_mon_an, don?.monAn ?: chuaCo)
+            hang.giaoLuc.text = if (muc != null) getString(R.string.tai_xe_chi_tiet_giao_luc, thoiGian(muc.giaoLuc))
+                else getString(R.string.tai_xe_chi_tiet_chua_co_ket_qua)
+            hang.thuNhap.text = getString(R.string.tai_xe_lich_su_thu_nhap, tien(muc?.thuNhap ?: 0))
+            val tienDaThu = if (tiepTucDuoc && don != null && viTri >= 0) {
+                if (kho.daThu(viTri)) don.canThu else 0
+            } else muc?.tienThuHo ?: 0
+            hang.tienDaThu.text = getString(R.string.tai_xe_lich_su_tien_da_thu, tien(tienDaThu))
+            giaoDien.cacDon.addView(hang.root)
+        }
+    }
+
+    private fun moTheoTab(id: Int) {
+        when (id) {
+            R.id.tab_trang_chu -> moMan(TrangChuActivity::class.java)
+            R.id.tab_don_giao -> moMan(DonGiaoActivity::class.java)
+            R.id.tab_thu_nhap -> moMan(ThuNhapActivity::class.java)
+            R.id.tab_tai_khoan -> moMan(TaiKhoanActivity::class.java)
+        }
+    }
+    private fun moMan(lop: Class<*>) {
+        startActivity(Intent(this, lop).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+    }
+    private fun tien(so: Int) = NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN")).format(so) + "đ"
+    private fun thoiGian(luc: Long) = if (luc > 0) dinhDangGio.format(Instant.ofEpochMilli(luc)) else getString(R.string.tai_xe_chua_co_thong_tin)
+}
