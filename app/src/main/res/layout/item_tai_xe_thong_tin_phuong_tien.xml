@@ -1,0 +1,6 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="60dp"
+    android:paddingVertical="16dp" android:orientation="vertical">
+    <TextView android:id="@+id/nhan" style="@style/TaiXe.ChuPhu" />
+    <TextView android:id="@+id/giaTri" style="@style/TaiXe.NoiDung" android:layout_width="match_parent" android:layout_marginTop="8dp" android:textStyle="bold" android:textSize="16sp" />
+</LinearLayout>

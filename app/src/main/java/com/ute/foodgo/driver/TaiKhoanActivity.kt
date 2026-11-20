@@ -36,7 +36,12 @@ class TaiKhoanActivity : AppCompatActivity() {
         ganMuc(giaoDien.doiMatKhau, R.string.tai_xe_doi_mat_khau, R.drawable.tai_xe_ic_khoa)
         ganMuc(giaoDien.lienHeQuanTri, R.string.tai_xe_lien_he_quan_tri, R.drawable.tai_xe_ic_ho_tro)
         giaoDien.lichSu.root.setOnClickListener { startActivity(Intent(this, LichSuGiaoHangActivity::class.java)) }
-        giaoDien.phuongTien.setOnClickListener { thongBao(R.string.tai_xe_phuong_tien_chi_xem) }
+        giaoDien.phuongTien.setOnClickListener { startActivity(Intent(this, PhuongTienActivity::class.java)) }
+        giaoDien.lienHeQuanTri.root.setOnClickListener {
+            if (supportFragmentManager.findFragmentByTag(HopThoaiLienHeQuanTri.THE) == null) {
+                HopThoaiLienHeQuanTri().showNow(supportFragmentManager, HopThoaiLienHeQuanTri.THE)
+            }
+        }
         giaoDien.dauTrang.thongBao.setOnClickListener { ThongBaoActivity.moTu(this, R.id.tab_tai_khoan) }
         giaoDien.phienBan.text = getString(R.string.tai_xe_phien_ban, BuildConfig.VERSION_NAME)
         giaoDien.dangXuat.setOnClickListener {
