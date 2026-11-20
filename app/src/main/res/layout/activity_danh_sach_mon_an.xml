@@ -170,6 +170,7 @@
 
             <!-- MÓN 1 -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardMon1"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18dp"
@@ -202,6 +203,7 @@
                         android:orientation="vertical">
 
                         <TextView
+                            android:id="@+id/tvTenMon1"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="Cơm Tấm Sườn Nướng"
@@ -259,6 +261,7 @@
 
             <!-- MÓN 2 -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardMon2"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
@@ -291,6 +294,7 @@
                         android:orientation="vertical">
 
                         <TextView
+                            android:id="@+id/tvTenMon2"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="Phở Bò Gân"
@@ -348,6 +352,7 @@
 
             <!-- MÓN 3 -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardMon3"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
@@ -380,6 +385,7 @@
                         android:orientation="vertical">
 
                         <TextView
+                            android:id="@+id/tvTenMon3"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="Bún Chả"
@@ -437,6 +443,7 @@
 
             <!-- MÓN 4 -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardMon4"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
@@ -469,6 +476,7 @@
                         android:orientation="vertical">
 
                         <TextView
+                            android:id="@+id/tvTenMon4"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="Trà Đào"
@@ -526,6 +534,16 @@
                         android:textSize="10sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
+            <TextView
+                android:id="@+id/tvKhongTimThay"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:gravity="center"
+                android:text="Không tìm thấy món ăn phù hợp"
+                android:textColor="#98A2B3"
+                android:textSize="14sp"
+                android:visibility="gone" />
 
         </LinearLayout>
     </ScrollView>
