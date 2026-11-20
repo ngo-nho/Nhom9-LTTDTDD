@@ -56,6 +56,12 @@ class KhoDuLieuTrangChuMau(context: Context) {
     private fun laHomNay(luc: Long) = luc > 0 && java.time.Instant.ofEpochMilli(luc).atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toLocalDate() == LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"))
     val thuNhapHomNay get() = cacKhoanThuNhap.filter { laHomNay(it.giaoLuc) }.sumOf { it.thuNhap }
     val chuyenHomNay get() = cacKhoanThuNhap.filter { laHomNay(it.hoanThanhLuc) }.distinctBy { it.maLuot }.size
+    val tongChuyenHoSo get() = 126 + cacKhoanThuNhap.filter { !it.maLuot.startsWith("mau_") && it.hoanThanhLuc > 0 }.distinctBy { it.maLuot }.size
+    fun moPhongDangXuat(): Boolean {
+        if (coChuyen) return false
+        nhanDon = false
+        return true
+    }
 
     fun denQuan(): Boolean {
         if (!coChuyen || buocGiao != BuocGiaoHang.DEN_QUAN) return false

@@ -63,6 +63,10 @@ class DonGiaoActivity : AppCompatActivity() {
             when (it.itemId) {
                 R.id.tab_don_giao -> true
                 R.id.tab_trang_chu -> { veTrangChu(); false }
+                R.id.tab_tai_khoan -> {
+                    startActivity(Intent(this, TaiKhoanActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                    false
+                }
                 R.id.tab_thu_nhap -> {
                     startActivity(Intent(this, ThuNhapActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
                     false

@@ -48,6 +48,10 @@ class ThuNhapActivity : AppCompatActivity() {
         giaoDien.dieuHuong.root.setOnItemSelectedListener { item ->
             when (item.itemId) {
                 R.id.tab_thu_nhap -> true
+                R.id.tab_tai_khoan -> {
+                    startActivity(Intent(this, TaiKhoanActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                    false
+                }
                 R.id.tab_trang_chu -> { moTrangChu(); false }
                 R.id.tab_don_giao -> {
                     startActivity(Intent(this, DonGiaoActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
