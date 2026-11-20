@@ -1,0 +1,9 @@
+<resources>
+    <string name="tai_xe_giao_hang_thanh_cong">Giao hàng thành công!</string>
+    <string name="tai_xe_hoan_tat_chuyen_ghep">Hoàn tất chuyến ghép!</string>
+    <string name="tai_xe_tong_ket_tien_do">%1$d đơn đã giao · %2$d chuyến hoàn thành</string>
+    <string name="tai_xe_tong_tien_mat_da_thu">Tiền mặt đã thu khách: %1$s</string>
+    <string name="tai_xe_tong_thu_nhap_chuyen">Thu nhập chuyến: +%1$s</string>
+    <string name="tai_xe_tong_ket_con_bao_cao">Báo cáo sự cố trước đó vẫn đang chờ xử lý.</string>
+    <string name="tai_xe_khong_co_tong_ket">Chưa có tổng kết chuyến</string>
+</resources>

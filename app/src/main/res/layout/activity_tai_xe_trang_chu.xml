@@ -17,11 +17,11 @@
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:baselineAligned="false">
                 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="92dp" android:padding="12dp" android:orientation="vertical" android:background="@drawable/tai_xe_nen_thong_ke_cam">
                     <TextView style="@style/TaiXe.ChuPhu" android:text="@string/tai_xe_chuyen_hom_nay" android:textSize="11sp" />
-                    <TextView style="@style/TaiXe.NoiDung" android:layout_marginTop="8dp" android:text="@string/tai_xe_so_chuyen_mau" android:textSize="27sp" android:textStyle="bold" />
+                    <TextView android:id="@+id/soChuyenHomNay" style="@style/TaiXe.NoiDung" android:layout_marginTop="8dp" android:text="@string/tai_xe_so_chuyen_mau" android:textSize="27sp" android:textStyle="bold" />
                 </LinearLayout>
                 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="10dp" android:minHeight="92dp" android:padding="12dp" android:orientation="vertical" android:background="@drawable/tai_xe_nen_nhan">
                     <TextView style="@style/TaiXe.ChuPhu" android:text="@string/tai_xe_thu_nhap_hom_nay" android:textSize="11sp" />
-                    <TextView style="@style/TaiXe.NoiDung" android:layout_marginTop="8dp" android:text="@string/tai_xe_so_thu_nhap_mau" android:textSize="27sp" android:textStyle="bold" />
+                    <TextView android:id="@+id/thuNhapHomNay" style="@style/TaiXe.NoiDung" android:layout_marginTop="8dp" android:text="@string/tai_xe_so_thu_nhap_mau" android:textSize="27sp" android:textStyle="bold" />
                 </LinearLayout>
                 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="92dp" android:padding="12dp" android:orientation="vertical" android:background="@drawable/tai_xe_nen_thong_ke_xanh">
                     <TextView style="@style/TaiXe.ChuPhu" android:text="@string/tai_xe_danh_gia" android:textSize="11sp" />

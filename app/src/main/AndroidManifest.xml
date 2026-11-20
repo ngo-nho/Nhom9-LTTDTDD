@@ -13,6 +13,8 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.FoodGo">
+        <activity android:name=".driver.DonGiaoActivity" android:exported="false"
+            android:theme="@style/Theme.FoodGo.TaiXe" />
         <activity android:name=".driver.TrangChuActivity" android:exported="false"
             android:theme="@style/Theme.FoodGo.TaiXe" />
         <activity

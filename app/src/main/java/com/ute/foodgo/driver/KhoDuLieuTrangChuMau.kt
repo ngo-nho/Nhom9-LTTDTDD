@@ -1,6 +1,8 @@
 package com.ute.foodgo.driver
 
 import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
 
 /** Driver-only demo storage. Does not access Supabase. */
 class KhoDuLieuTrangChuMau(context: Context) {
@@ -27,12 +29,94 @@ class KhoDuLieuTrangChuMau(context: Context) {
         if (deNghi.hetHanLuc <= System.currentTimeMillis()) return false
         // Store the whole trip in one edit; a second tap cannot accept another offer.
         luu.edit().putBoolean("co_chuyen", true).putString("ma_chuyen", deNghi.ma)
-            .putBoolean("chuyen_ghep", deNghi.ghep).putBoolean("bo_${deNghi.ma}", true).apply()
+            .putBoolean("chuyen_ghep", deNghi.ghep).putBoolean("bo_${deNghi.ma}", true)
+            .putString("buoc_giao", BuocGiaoHang.DEN_QUAN.name)
+            .putBoolean("lay_0", false).putBoolean("lay_1", false)
+            .putBoolean("giao_0", false).putBoolean("giao_1", false)
+            .putBoolean("thu_0", false).putBoolean("thu_1", false).apply()
         return true
     }
-    val chuyenVuaNhan get() = luu.getString("ma_chuyen", null)?.let {
+    val chuyenVuaNhan get() = (luu.getString("ma_chuyen", null) ?: if (coChuyen) "mau_ghep" else null)?.let {
         DeNghiChuyen(it, luu.getBoolean("chuyen_ghep", false), 0)
     }
+    val buocGiao: BuocGiaoHang
+        get() = BuocGiaoHang.entries.firstOrNull { it.name == luu.getString("buoc_giao", null) }
+            ?: BuocGiaoHang.DEN_QUAN
+    fun daLay(viTri: Int) = luu.getBoolean("lay_$viTri", false)
+    fun daGiao(viTri: Int) = luu.getBoolean("giao_$viTri", false)
+    fun daThu(viTri: Int) = luu.getBoolean("thu_$viTri", false)
+    val soDonDaGiao get() = chuyenVuaNhan?.cacDon?.indices?.count { daGiao(it) } ?: 0
+    val diemDangGiao get() = chuyenVuaNhan?.cacDon?.indices?.firstOrNull { !daGiao(it) } ?: 0
+    val thuNhapHomNay get() = 320000 + luu.getInt("thu_nhap_them", 0)
+    val chuyenHomNay get() = 8 + luu.getInt("chuyen_them", 0)
+
+    fun denQuan(): Boolean {
+        if (!coChuyen || buocGiao != BuocGiaoHang.DEN_QUAN) return false
+        luu.edit().putString("buoc_giao", BuocGiaoHang.LAY_HANG.name).apply()
+        return true
+    }
+    fun danhDauLay(viTri: Int, daLay: Boolean) {
+        if (coChuyen && buocGiao == BuocGiaoHang.LAY_HANG && viTri in (chuyenVuaNhan?.cacDon?.indices ?: IntRange.EMPTY)) {
+            luu.edit().putBoolean("lay_$viTri", daLay).apply()
+        }
+    }
+    fun batDauGiao(): Boolean {
+        val chuyen = chuyenVuaNhan ?: return false
+        if (!coChuyen || buocGiao != BuocGiaoHang.LAY_HANG || !chuyen.cacDon.indices.all { daLay(it) }) return false
+        luu.edit().putString("buoc_giao", BuocGiaoHang.GIAO_HANG.name).apply()
+        return true
+    }
+    fun danhDauThu(viTri: Int, daThu: Boolean) {
+        if (coChuyen && buocGiao == BuocGiaoHang.GIAO_HANG && viTri == diemDangGiao) {
+            luu.edit().putBoolean("thu_$viTri", daThu).apply()
+        }
+    }
+    fun giaoDiemHienTai(): Boolean {
+        val chuyen = chuyenVuaNhan ?: return false
+        val viTri = diemDangGiao
+        val don = chuyen.cacDon[viTri]
+        if (!coChuyen || buocGiao != BuocGiaoHang.GIAO_HANG || daGiao(viTri)) return false
+        if (don.canThu > 0 && !daThu(viTri)) return false
+        val xong = chuyen.cacDon.indices.all { it == viTri || daGiao(it) }
+        val capNhat = luu.edit().putBoolean("giao_$viTri", true)
+            .putInt("thu_nhap_them", luu.getInt("thu_nhap_them", 0) + if (chuyen.ghep) 6000 else 15000)
+        if (xong) capNhat.putBoolean("co_chuyen", false).putString("buoc_giao", BuocGiaoHang.HOAN_THANH.name)
+            .putInt("chuyen_them", luu.getInt("chuyen_them", 0) + 1)
+        capNhat.apply()
+        return true
+    }
+    fun guiBaoCaoSuCo(maChuyen: String, buocLucMo: String, phamVi: String, lyDo: String, ghiChu: String): Boolean {
+        val chuyen = chuyenVuaNhan ?: return false
+        if (!coChuyen || chuyen.ma != maChuyen || buocGiao.name != buocLucMo) return false
+        val cacDon = chuyen.cacDon.filterIndexed { viTri, _ -> !daGiao(viTri) }
+        val biAnhHuong = if (phamVi == "ca_chuyen") cacDon else cacDon.filter { it.ma == phamVi }
+        if (biAnhHuong.isEmpty()) return false
+        val lyDoHopLe = setOf("xe", "khac") + if (buocGiao == BuocGiaoHang.GIAO_HANG) setOf("khach") else setOf("quan")
+        if (lyDo !in lyDoHopLe || ghiChu.length > 500 || (lyDo == "khac" && ghiChu.isBlank())) return false
+        val baoCao = docBaoCao()
+        for (i in 0 until baoCao.length()) {
+            val cu = baoCao.getJSONObject(i)
+            if (cu.optString("ma_chuyen") == maChuyen && cu.optString("pham_vi") == phamVi &&
+                cu.optString("ly_do") == lyDo && cu.optString("ghi_chu") == ghiChu &&
+                cu.optString("trang_thai") == "cho_xu_ly") return false
+        }
+        baoCao.put(JSONObject().put("ma_chuyen", maChuyen).put("pham_vi", phamVi)
+            .put("cac_don", JSONArray(biAnhHuong.map { it.ma })).put("ly_do", lyDo)
+            .put("ghi_chu", ghiChu).put("buoc_giao", buocLucMo)
+            .put("gui_luc", System.currentTimeMillis()).put("trang_thai", "cho_xu_ly"))
+        // Reporting does not change pickup, delivery, cash or income records.
+        luu.edit().putString("bao_cao_su_co", baoCao.toString()).apply()
+        return true
+    }
+    val coBaoCaoChoXuLy: Boolean get() {
+        val ma = chuyenVuaNhan?.ma ?: return false
+        val baoCao = docBaoCao()
+        return (0 until baoCao.length()).any {
+            val muc = baoCao.getJSONObject(it)
+            muc.optString("ma_chuyen") == ma && muc.optString("trang_thai") == "cho_xu_ly"
+        }
+    }
+    private fun docBaoCao() = runCatching { JSONArray(luu.getString("bao_cao_su_co", "[]")) }.getOrDefault(JSONArray())
     private fun taoDeNghi() {
         val bayGio = System.currentTimeMillis()
         luu.edit().putLong("het_han_don", bayGio + 25_000)
@@ -43,6 +127,12 @@ class KhoDuLieuTrangChuMau(context: Context) {
         luu.edit().clear().apply()
         nhanDon = kichBan != "dang_nghi"
         coChuyen = kichBan == "dang_giao"
+        if (coChuyen) {
+            luu.edit().putString("ma_chuyen", "mau_ghep").putBoolean("chuyen_ghep", true)
+                .putString("buoc_giao", BuocGiaoHang.GIAO_HANG.name)
+                .putBoolean("lay_0", true).putBoolean("lay_1", true)
+                .putBoolean("giao_0", true).putBoolean("thu_0", true).apply()
+        }
         if (kichBan == "trong") {
             luu.edit().putLong("het_han_don", 0).putLong("het_han_ghep", 0).apply()
         } else if (nhanDon && !coChuyen) taoDeNghi()

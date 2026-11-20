@@ -1,6 +1,7 @@
 package com.ute.foodgo.driver
 
 import android.os.Bundle
+import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.view.View
@@ -93,11 +94,12 @@ class TrangChuActivity : AppCompatActivity() {
             henTaiNeuCan()
         }
         giaoDien.dauTrang.thongBao.setOnClickListener { dangPhatTrien() }
-        giaoDien.chuyenDangThucHien.tiepTuc.setOnClickListener { dangPhatTrien() }
+        giaoDien.chuyenDangThucHien.tiepTuc.setOnClickListener { moDonGiao() }
         giaoDien.dieuHuong.root.setOnItemSelectedListener { item ->
-            if (item.itemId == R.id.tab_trang_chu) true else {
-                dangPhatTrien()
-                false
+            when (item.itemId) {
+                R.id.tab_trang_chu -> true
+                R.id.tab_don_giao -> { moDonGiao(); false }
+                else -> { dangPhatTrien(); false }
             }
         }
         giaoDien.dieuHuong.root.setOnItemReselectedListener { }
@@ -130,6 +132,8 @@ class TrangChuActivity : AppCompatActivity() {
     }
 
     private fun veNoiDung() = with(giaoDien) {
+        soChuyenHomNay.text = kho.chuyenHomNay.toString()
+        thuNhapHomNay.text = getString(R.string.tai_xe_thu_nhap_rut_gon, kho.thuNhapHomNay / 1000)
         val bat = kho.nhanDon
         khungNhanDon.setBackgroundResource(if (bat) R.drawable.tai_xe_nen_truc_tuyen else R.drawable.tai_xe_nen_nghi)
         trangThaiNhanDon.setText(if (bat) R.string.tai_xe_truc_tuyen else R.string.tai_xe_dang_nghi)
@@ -147,7 +151,12 @@ class TrangChuActivity : AppCompatActivity() {
             if (daNhan?.ghep == false) R.string.tai_xe_hoa_toc else R.string.tai_xe_ghep
         )
         chuyenDangThucHien.tienDoChuyen.text = if (daNhan != null)
-            getString(R.string.tai_xe_moi_nhan_tien_do, daNhan.cacDon.size)
+            getString(R.string.tai_xe_tom_tat_tien_do, getString(when (kho.buocGiao) {
+                BuocGiaoHang.DEN_QUAN -> R.string.tai_xe_dang_den_quan
+                BuocGiaoHang.LAY_HANG -> R.string.tai_xe_dang_lay_hang
+                BuocGiaoHang.GIAO_HANG -> R.string.tai_xe_dang_giao_hang
+                BuocGiaoHang.HOAN_THANH -> R.string.tai_xe_da_hoan_thanh
+            }), kho.soDonDaGiao, daNhan.cacDon.size)
         else getString(R.string.tai_xe_tien_do_mau)
         tieuDeDanhSach.isVisible = bat && !kho.coChuyen
         danhSach.removeAllViews()
@@ -231,6 +240,7 @@ class TrangChuActivity : AppCompatActivity() {
         }
     }
     private fun mau(id: Int) = ContextCompat.getColor(this, id)
+    private fun moDonGiao() { startActivity(Intent(this, DonGiaoActivity::class.java)) }
     private fun dangPhatTrien() = thongBao(R.string.tai_xe_dang_phat_trien)
     private fun thongBao(id: Int) = Toast.makeText(this, id, Toast.LENGTH_SHORT).show()
 

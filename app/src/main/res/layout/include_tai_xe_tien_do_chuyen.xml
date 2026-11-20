@@ -1,0 +1,19 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:baselineAligned="false" android:paddingBottom="16dp">
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+        <TextView android:id="@+id/buoc1" style="@style/TaiXe.NoiDung" android:layout_width="24dp" android:layout_height="24dp" android:gravity="center" android:background="@drawable/tai_xe_nen_hinh_trong" android:text="@string/tai_xe_so_buoc_1" android:textStyle="bold" />
+        <TextView android:id="@+id/nhan1" style="@style/TaiXe.ChuPhu" android:layout_marginTop="10dp" android:text="@string/tai_xe_buoc_den_quan" android:textSize="11sp" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+        <TextView android:id="@+id/buoc2" style="@style/TaiXe.NoiDung" android:layout_width="24dp" android:layout_height="24dp" android:gravity="center" android:background="@drawable/tai_xe_nen_hinh_trong" android:text="@string/tai_xe_so_buoc_2" android:textStyle="bold" />
+        <TextView android:id="@+id/nhan2" style="@style/TaiXe.ChuPhu" android:layout_marginTop="10dp" android:text="@string/tai_xe_buoc_lay_hang" android:textSize="11sp" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+        <TextView android:id="@+id/buoc3" style="@style/TaiXe.NoiDung" android:layout_width="24dp" android:layout_height="24dp" android:gravity="center" android:background="@drawable/tai_xe_nen_hinh_trong" android:text="@string/tai_xe_so_buoc_3" android:textStyle="bold" />
+        <TextView android:id="@+id/nhan3" style="@style/TaiXe.ChuPhu" android:layout_marginTop="10dp" android:text="@string/tai_xe_buoc_giao_hang" android:textSize="11sp" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+        <TextView android:id="@+id/buoc4" style="@style/TaiXe.NoiDung" android:layout_width="24dp" android:layout_height="24dp" android:gravity="center" android:background="@drawable/tai_xe_nen_hinh_trong" android:text="@string/tai_xe_so_buoc_4" android:textStyle="bold" />
+        <TextView android:id="@+id/nhan4" style="@style/TaiXe.ChuPhu" android:layout_marginTop="10dp" android:text="@string/tai_xe_buoc_hoan_thanh" android:textSize="11sp" />
+    </LinearLayout>
+</LinearLayout>
