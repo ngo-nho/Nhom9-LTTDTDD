@@ -174,7 +174,9 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
         }
 
         binding.navMonAn.setOnClickListener {
-            thongBao("Quản lý món ăn chưa được triển khai")
+            startActivity(
+                Intent(this, DanhSachMonAnActivity::class.java)
+            )
         }
 
         binding.navTaiKhoan.setOnClickListener {
