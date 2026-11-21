@@ -1,4 +1,3 @@
-
 package com.ute.foodgo.common
 
 import android.content.Intent
@@ -86,9 +85,10 @@ class DangKyActivity : AppCompatActivity() {
         val matKhau = binding.edtMatKhau.text.toString()
         val xacNhanMatKhau = binding.edtXacNhanMatKhau.text.toString()
 
-        val vaiTro = binding.rgVaiTro.checkedRadioButtonId
-        val laChuQuan = vaiTro == R.id.rbChuQuan
-        val laTaiXe = vaiTro == R.id.rbTaiXe
+        val vaiTroId = binding.rgVaiTro.checkedRadioButtonId
+        val laChuQuan = vaiTroId == R.id.rbChuQuan
+        val laTaiXe = vaiTroId == R.id.rbTaiXe
+        val laKhachHang = vaiTroId == R.id.rbKhachHang
 
         if (hoTen.length < 3) {
             binding.edtHoTen.error = "Họ tên phải có ít nhất 3 ký tự"
@@ -102,8 +102,10 @@ class DangKyActivity : AppCompatActivity() {
             return
         }
 
+        var email = ""
+
         if (laChuQuan || laTaiXe) {
-            val email = binding.edtEmail.text.toString().trim()
+            email = binding.edtEmail.text.toString().trim()
 
             if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
                 binding.edtEmail.error = "Email không hợp lệ"
@@ -124,14 +126,22 @@ class DangKyActivity : AppCompatActivity() {
             return
         }
 
+        var tenQuan = ""
+        var diaChiQuan = ""
+        var loaiPhuongTien = ""
+        var bienSo = ""
+
         if (laChuQuan) {
-            if (binding.edtTenQuan.text.toString().trim().isEmpty()) {
+            tenQuan = binding.edtTenQuan.text.toString().trim()
+            diaChiQuan = binding.edtDiaChiQuan.text.toString().trim()
+
+            if (tenQuan.isEmpty()) {
                 binding.edtTenQuan.error = "Vui lòng nhập tên quán"
                 binding.edtTenQuan.requestFocus()
                 return
             }
 
-            if (binding.edtDiaChiQuan.text.toString().trim().isEmpty()) {
+            if (diaChiQuan.isEmpty()) {
                 binding.edtDiaChiQuan.error = "Vui lòng nhập địa chỉ quán"
                 binding.edtDiaChiQuan.requestFocus()
                 return
@@ -139,13 +149,16 @@ class DangKyActivity : AppCompatActivity() {
         }
 
         if (laTaiXe) {
-            if (binding.edtLoaiPhuongTien.text.toString().trim().isEmpty()) {
+            loaiPhuongTien = binding.edtLoaiPhuongTien.text.toString().trim()
+            bienSo = binding.edtBienSo.text.toString().trim()
+
+            if (loaiPhuongTien.isEmpty()) {
                 binding.edtLoaiPhuongTien.error = "Vui lòng nhập loại phương tiện"
                 binding.edtLoaiPhuongTien.requestFocus()
                 return
             }
 
-            if (binding.edtBienSo.text.toString().trim().isEmpty()) {
+            if (bienSo.isEmpty()) {
                 binding.edtBienSo.error = "Vui lòng nhập biển số"
                 binding.edtBienSo.requestFocus()
                 return
@@ -161,10 +174,41 @@ class DangKyActivity : AppCompatActivity() {
             return
         }
 
-        Toast.makeText(
-            this,
-            "Thông tin hợp lệ. Chức năng tạo tài khoản sẽ được kết nối API sau.",
-            Toast.LENGTH_LONG
-        ).show()
+        val role = when {
+            laKhachHang -> "KHACH_HANG"
+            laChuQuan -> "CHU_QUAN"
+            laTaiXe -> "TAI_XE"
+            else -> {
+                Toast.makeText(this, "Vui lòng chọn vai trò", Toast.LENGTH_SHORT).show()
+                return
+            }
+        }
+
+        val taiKhoanMoi = TaiKhoan(
+            id = "",
+            hoTen = hoTen,
+            soDienThoai = soDienThoai,
+            email = email,
+            matKhau = matKhau,
+            vaiTro = role,
+            tenQuan = tenQuan,
+            diaChiQuan = diaChiQuan,
+            loaiPhuongTien = loaiPhuongTien,
+            bienSo = bienSo
+        )
+
+        val loi = TaiKhoanRepository.dangKy(this, taiKhoanMoi)
+
+        if (loi != null) {
+            Toast.makeText(this, loi, Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        Toast.makeText(this, "Đăng ký tài khoản thành công", Toast.LENGTH_SHORT).show()
+
+        val intent = Intent(this, DangNhapActivity::class.java)
+        intent.putExtra("tai_khoan_dang_ky", email.ifBlank { soDienThoai })
+        startActivity(intent)
+        finish()
     }
 }

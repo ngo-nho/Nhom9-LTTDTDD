@@ -4,8 +4,8 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import com.ute.foodgo.databinding.ActivityDangNhapBinding
 import com.ute.foodgo.chuquan.TrangChuChuQuanActivity
+import com.ute.foodgo.databinding.ActivityDangNhapBinding
 
 class DangNhapActivity : AppCompatActivity() {
 
@@ -17,16 +17,21 @@ class DangNhapActivity : AppCompatActivity() {
         binding = ActivityDangNhapBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        // Nhận thông tin từ màn hình đăng ký
+        binding.edtTaiKhoan.setText(
+            intent.getStringExtra("tai_khoan_dang_ky") ?: ""
+        )
+
         xuLyDangNhap()
         xuLyDangKy()
     }
 
     private fun xuLyDangNhap() {
         binding.btnDangNhap.setOnClickListener {
-            val taiKhoan = binding.edtTaiKhoan.text.toString().trim()
+            val taiKhoanNhap = binding.edtTaiKhoan.text.toString().trim()
             val matKhau = binding.edtMatKhauDangNhap.text.toString()
 
-            if (taiKhoan.isEmpty()) {
+            if (taiKhoanNhap.isEmpty()) {
                 binding.edtTaiKhoan.error = "Vui lòng nhập email hoặc số điện thoại"
                 binding.edtTaiKhoan.requestFocus()
                 return@setOnClickListener
@@ -38,15 +43,64 @@ class DangNhapActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            Toast.makeText(
+            val taiKhoan = TaiKhoanRepository.dangNhap(
                 this,
-                "Thông tin hợp lệ",
-                Toast.LENGTH_SHORT
-            ).show()
+                taiKhoanNhap,
+                matKhau
+            )
 
-            val intent = Intent(this, TrangChuChuQuanActivity::class.java)
-            startActivity(intent)
-            finish()
+            if (taiKhoan == null) {
+                Toast.makeText(
+                    this,
+                    "Tài khoản hoặc mật khẩu không chính xác",
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@setOnClickListener
+            }
+
+            // Lưu phiên đăng nhập
+            PhienDangNhap.luu(this, taiKhoan)
+
+            // Điều hướng theo Role
+            when (taiKhoan.vaiTro) {
+                "CHU_QUAN" -> {
+                    val intent = Intent(
+                        this,
+                        TrangChuChuQuanActivity::class.java
+                    )
+                    intent.flags =
+                        Intent.FLAG_ACTIVITY_NEW_TASK or
+                                Intent.FLAG_ACTIVITY_CLEAR_TASK
+
+                    startActivity(intent)
+                }
+
+                "KHACH_HANG" -> {
+                    Toast.makeText(
+                        this,
+                        "Đăng nhập thành công - Khách hàng",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    // Chờ tích hợp màn hình actor Khách hàng
+                }
+
+                "TAI_XE" -> {
+                    Toast.makeText(
+                        this,
+                        "Đăng nhập thành công - Tài xế",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    // Chờ tích hợp màn hình actor Tài xế
+                }
+
+                else -> {
+                    Toast.makeText(
+                        this,
+                        "Role tài khoản không hợp lệ",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
         }
     }
 
