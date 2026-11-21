@@ -1,6 +1,6 @@
-
 package com.ute.foodgo.chuquan
-
+import android.widget.FrameLayout
+import androidx.appcompat.app.AlertDialog
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
@@ -14,12 +14,12 @@ import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
+import com.ute.foodgo.R
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import com.ute.foodgo.databinding.ActivityQuanLyDonHangBinding
-import com.ute.foodgo.chuquan.TaiKhoanChuQuanActivity
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -29,86 +29,10 @@ class QuanLyDonHangActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityQuanLyDonHangBinding
 
-    // DANH SÁCH ĐƠN CHỜ XÁC NHẬN
-    private val danhSachChoXacNhan = mutableListOf(
-        DonHang(
-            "FG1024",
-            "Nguyễn Văn An",
-            "0905 123 456",
-            "12 Phan Bội Châu, Hội An",
-            listOf(
-                MonDat("Phở Bò Tái", 2, 45000),
-                MonDat("Cơm Tấm Sườn", 1, 25000)
-            ),
-            "Ít cay",
-            "Tiền mặt",
-            "12:30",
-            DonHang.CHO_XAC_NHAN
-        ),
-        DonHang(
-            "FG1023",
-            "Trần Thị Bích",
-            "0912 345 789",
-            "Đường Bà Triệu, Hội An",
-            listOf(
-                MonDat("Bún Bò Huế", 1, 55000),
-                MonDat("Chả Giò", 1, 25000)
-            ),
-            "Không hành, để riêng đá",
-            "Tiền mặt",
-            "12:28",
-            DonHang.CHO_XAC_NHAN
-        ),
-        DonHang(
-            "FG1022",
-            "Lê Minh Hoàng",
-            "0988 111 222",
-            "Cẩm Phô, Hội An",
-            listOf(
-                MonDat("Mì Quảng", 1, 45000),
-                MonDat("Trà Đào", 1, 20000)
-            ),
-            "Ít dầu",
-            "Tiền mặt",
-            "12:25",
-            DonHang.CHO_XAC_NHAN
-        )
-    )
-
-    // DANH SÁCH ĐƠN ĐANG CHUẨN BỊ
-    private val danhSachDangChuanBi = mutableListOf(
-        DonHang(
-            "FG1021",
-            "Phạm Hoàng Mai",
-            "0987 654 321",
-            "Hội An",
-            listOf(
-                MonDat("Cơm Tấm Sườn Nướng", 2, 45000),
-                MonDat("Trà Đào", 1, 25000)
-            ),
-            "Ít cay",
-            "Tiền mặt",
-            "12:18",
-            DonHang.DANG_CHUAN_BI
-        ),
-        DonHang(
-            "FG1020",
-            "Lê Minh Tuấn",
-            "0911 222 333",
-            "Hội An",
-            listOf(
-                MonDat("Bún Chả", 1, 50000),
-                MonDat("Pepsi", 1, 20000)
-            ),
-            "",
-            "Tiền mặt",
-            "12:12",
-            DonHang.DANG_CHUAN_BI
-        )
-    )
-
-    // DANH SÁCH ĐƠN SẴN SÀNG VÀ ĐÃ HỦY
+    private val danhSachChoXacNhan = mutableListOf<DonHang>()
+    private val danhSachDangChuanBi = mutableListOf<DonHang>()
     private val danhSachSanSang = mutableListOf<DonHang>()
+    private val danhSachHoanThanh = mutableListOf<DonHang>()
     private val danhSachDaHuy = mutableListOf<DonHang>()
 
     private val thoiGianHuy = mutableMapOf<String, String>()
@@ -119,52 +43,171 @@ class QuanLyDonHangActivity : AppCompatActivity() {
         private const val REQUEST_CHI_TIET = 1001
     }
 
-    // KHỞI TẠO ACTIVITY
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         binding = ActivityQuanLyDonHangBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        val khungGiaoDien = FrameLayout(this)
 
-        // ĐIỀU HƯỚNG BOTTOM NAVIGATION
+        khungGiaoDien.addView(binding.root)
 
-        // Trang tổng quan
-        binding.navTongQuan.setOnClickListener {
-            startActivity(Intent(this, TrangChuChuQuanActivity::class.java))
-            finish()
+        val btnReset = MaterialButton(this).apply {
+            text = "RESET ĐƠN MẪU"
+            isAllCaps = false
+            textSize = 12f
+            setTextColor(Color.WHITE)
+
+            backgroundTintList =
+                android.content.res.ColorStateList.valueOf(Color.parseColor("#16A34A"))
+
+            cornerRadius = dp(20)
+            elevation = dp(12).toFloat()
+
+            isClickable = true
+            isFocusable = true
+
+            setOnClickListener {
+                Toast.makeText(
+                    this@QuanLyDonHangActivity,
+                    "Đã click nút Reset",
+                    Toast.LENGTH_SHORT
+                ).show()
+
+                xacNhanResetDonMau()
+            }
+        }
+        // ẨN THANH TRẠNG THÁI ANDROID
+        window.decorView.systemUiVisibility =
+            View.SYSTEM_UI_FLAG_FULLSCREEN
+
+        val viTriNut = FrameLayout.LayoutParams(
+            dp(140),
+            dp(48)
+        ).apply {
+            gravity = Gravity.TOP or Gravity.END
+            topMargin = dp(55)
+            marginEnd = dp(12)
         }
 
-        // Trang tài khoản
-        binding.navTaiKhoan.setOnClickListener {
-            startActivity(Intent(this, TaiKhoanChuQuanActivity::class.java))
-            finish()
-        }
+        khungGiaoDien.addView(btnReset, viTriNut)
+        btnReset.bringToFront()
 
-        // CHUYỂN TAB CHỜ XÁC NHẬN
-        binding.btnChoXacNhan.setOnClickListener {
-            hienThiTab(DonHang.CHO_XAC_NHAN)
-        }
+        setContentView(khungGiaoDien)
 
-        // CHUYỂN TAB ĐANG CHUẨN BỊ
-        binding.btnDangChuanBi.setOnClickListener {
-            hienThiTab(DonHang.DANG_CHUAN_BI)
-        }
-
-        // CHUYỂN TAB SẴN SÀNG
-        binding.btnSanSang.setOnClickListener {
-            hienThiTab(DonHang.SAN_SANG)
-        }
-
-        // CHUYỂN TAB ĐÃ HỦY
-        binding.btnDaHuy.setOnClickListener {
-            hienThiTab(DonHang.DA_HUY)
-        }
+        taiDanhSachDonHang()
+        xuLyDieuHuong()
 
         val tabCanMo = intent.getStringExtra("TAB_DON_HANG")
             ?: DonHang.CHO_XAC_NHAN
 
         hienThiTab(tabCanMo)
     }
+
+    override fun onResume() {
+        super.onResume()
+
+        if (::binding.isInitialized) {
+            taiDanhSachDonHang()
+            hienThiTab(tabDangChon)
+        }
+    }
+    // RESET ĐƠN HÀNG MẪU
+    private fun xacNhanResetDonMau() {
+        AlertDialog.Builder(this)
+            .setTitle("Reset đơn hàng mẫu")
+            .setMessage("Khôi phục danh sách đơn hàng mẫu về trạng thái ban đầu?")
+            .setNegativeButton("Hủy", null)
+            .setPositiveButton("Reset") { _, _ ->
+
+                DonHangRepository.resetDonHangMau(this)
+
+                thoiGianHuy.clear()
+                taiDanhSachDonHang()
+                hienThiTab(DonHang.CHO_XAC_NHAN)
+
+                thongBao("Đã khôi phục đơn hàng mẫu")
+            }
+            .show()
+    }
+
+    // TẢI DỮ LIỆU TỪ REPOSITORY
+    private fun taiDanhSachDonHang() {
+        val tatCaDon = DonHangRepository.layDanhSach(this)
+
+        danhSachChoXacNhan.clear()
+        danhSachDangChuanBi.clear()
+        danhSachSanSang.clear()
+        danhSachHoanThanh.clear()
+        danhSachDaHuy.clear()
+
+        danhSachChoXacNhan.addAll(
+            tatCaDon.filter { it.trangThai == DonHang.CHO_XAC_NHAN }
+        )
+
+        danhSachDangChuanBi.addAll(
+            tatCaDon.filter { it.trangThai == DonHang.DANG_CHUAN_BI }
+        )
+
+        danhSachSanSang.addAll(
+            tatCaDon.filter { it.trangThai == DonHang.SAN_SANG }
+        )
+
+        danhSachHoanThanh.addAll(
+            tatCaDon.filter { it.trangThai == DonHang.HOAN_THANH }
+        )
+
+        danhSachDaHuy.addAll(
+            tatCaDon.filter { it.trangThai == DonHang.DA_HUY }
+        )
+    }
+
+    // ĐIỀU HƯỚNG
+    private fun xuLyDieuHuong() {
+
+        binding.navTongQuan.setOnClickListener {
+            startActivity(Intent(this, TrangChuChuQuanActivity::class.java))
+            finish()
+        }
+
+        binding.navDonHang.setOnClickListener {
+            hienThiTab(DonHang.CHO_XAC_NHAN)
+        }
+
+        binding.navMonAn.setOnClickListener {
+            startActivity(Intent(this, DanhSachMonAnActivity::class.java))
+            finish()
+        }
+
+        binding.navTaiKhoan.setOnClickListener {
+            startActivity(Intent(this, TaiKhoanChuQuanActivity::class.java))
+            finish()
+        }
+
+        binding.imgThongBao.setOnClickListener {
+            thongBao("Thông báo của quán")
+        }
+
+        binding.btnChoXacNhan.setOnClickListener {
+            hienThiTab(DonHang.CHO_XAC_NHAN)
+        }
+
+        binding.btnDangChuanBi.setOnClickListener {
+            hienThiTab(DonHang.DANG_CHUAN_BI)
+        }
+
+        binding.btnSanSang.setOnClickListener {
+            hienThiTab(DonHang.SAN_SANG)
+        }
+
+        binding.btnHoanThanh.setOnClickListener {
+            hienThiTab(DonHang.HOAN_THANH)
+        }
+
+        binding.btnDaHuy.setOnClickListener {
+            hienThiTab(DonHang.DA_HUY)
+        }
+    }
+
     // CHUYỂN TAB
     private fun hienThiTab(tab: String) {
         tabDangChon = tab
@@ -173,6 +216,7 @@ class QuanLyDonHangActivity : AppCompatActivity() {
             binding.btnChoXacNhan to DonHang.CHO_XAC_NHAN,
             binding.btnDangChuanBi to DonHang.DANG_CHUAN_BI,
             binding.btnSanSang to DonHang.SAN_SANG,
+            binding.btnHoanThanh to DonHang.HOAN_THANH,
             binding.btnDaHuy to DonHang.DA_HUY
         )
 
@@ -186,9 +230,7 @@ class QuanLyDonHangActivity : AppCompatActivity() {
             )
 
             view.setTextColor(
-                Color.parseColor(
-                    if (dangChon) "#FFFFFF" else "#16A34A"
-                )
+                Color.parseColor(if (dangChon) "#FFFFFF" else "#16A34A")
             )
         }
 
@@ -201,48 +243,39 @@ class QuanLyDonHangActivity : AppCompatActivity() {
         binding.btnSanSang.text =
             "Sẵn sàng (${danhSachSanSang.size})"
 
+        binding.btnHoanThanh.text =
+            "Hoàn thành (${danhSachHoanThanh.size})"
+
         binding.btnDaHuy.text =
             "Đã hủy (${danhSachDaHuy.size})"
 
         hienThiDanhSachDonHang()
     }
 
-    // HIỂN THỊ DANH SÁCH ĐƠN HÀNG
+    // HIỂN THỊ DANH SÁCH
     private fun hienThiDanhSachDonHang() {
         binding.danhSachDonHang.removeAllViews()
 
-        val danhSach: List<DonHang> = when (tabDangChon) {
+        val danhSach = when (tabDangChon) {
             DonHang.CHO_XAC_NHAN -> danhSachChoXacNhan
             DonHang.DANG_CHUAN_BI -> danhSachDangChuanBi
             DonHang.SAN_SANG -> danhSachSanSang
+            DonHang.HOAN_THANH -> danhSachHoanThanh
             DonHang.DA_HUY -> danhSachDaHuy
             else -> emptyList()
         }
 
         binding.tvSoLuongDon.text = when (tabDangChon) {
-            DonHang.CHO_XAC_NHAN ->
-                "${danhSach.size} đơn chờ xác nhận"
-
-            DonHang.DANG_CHUAN_BI ->
-                "${danhSach.size} đơn đang chuẩn bị"
-
-            DonHang.SAN_SANG ->
-                "${danhSach.size} đơn sẵn sàng"
-
-            DonHang.DA_HUY ->
-                "${danhSach.size} đơn đã hủy"
-
+            DonHang.CHO_XAC_NHAN -> "${danhSach.size} đơn chờ xác nhận"
+            DonHang.DANG_CHUAN_BI -> "${danhSach.size} đơn đang chuẩn bị"
+            DonHang.SAN_SANG -> "${danhSach.size} đơn sẵn sàng"
+            DonHang.HOAN_THANH -> "${danhSach.size} đơn hoàn thành"
+            DonHang.DA_HUY -> "${danhSach.size} đơn đã hủy"
             else -> "${danhSach.size} đơn hàng"
         }
 
         if (danhSach.isEmpty()) {
-            val text = taoText(
-                "Không có đơn hàng",
-                13,
-                false,
-                "#737B8C"
-            )
-
+            val text = taoText("Không có đơn hàng", 13, false, "#737B8C")
             text.gravity = Gravity.CENTER
             text.setPadding(0, dp(35), 0, dp(35))
             binding.danhSachDonHang.addView(text)
@@ -251,31 +284,20 @@ class QuanLyDonHangActivity : AppCompatActivity() {
 
         danhSach.forEach { donHang ->
             val the = when (tabDangChon) {
-                DonHang.CHO_XAC_NHAN ->
-                    taoTheDonChoXacNhan(donHang)
-
-                DonHang.DANG_CHUAN_BI ->
-                    taoTheDonDangChuanBi(donHang)
-
-                DonHang.SAN_SANG ->
-                    taoTheDonDangChuanBi(donHang)
-
-                DonHang.DA_HUY ->
-                    taoTheDonDaHuy(donHang)
-
+                DonHang.CHO_XAC_NHAN -> taoTheDonChoXacNhan(donHang)
+                DonHang.DANG_CHUAN_BI -> taoTheDonDangChuanBi(donHang)
+                DonHang.SAN_SANG -> taoTheDonDangChuanBi(donHang)
+                DonHang.HOAN_THANH -> taoTheDonDangChuanBi(donHang)
+                DonHang.DA_HUY -> taoTheDonDaHuy(donHang)
                 else -> null
             }
 
-            if (the != null) {
-                binding.danhSachDonHang.addView(the)
-            }
+            the?.let { binding.danhSachDonHang.addView(it) }
         }
     }
 
-    // TẠO THẺ ĐƠN CHỜ XÁC NHẬN
-    private fun taoTheDonChoXacNhan(
-        donHang: DonHang
-    ): LinearLayout {
+    // THẺ ĐƠN CHỜ XÁC NHẬN
+    private fun taoTheDonChoXacNhan(donHang: DonHang): LinearLayout {
         val the = taoKhungThe("#D1FAE5")
 
         val dongDau = LinearLayout(this).apply {
@@ -283,22 +305,15 @@ class QuanLyDonHangActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        dongDau.addView(
-            taoText("#${donHang.maDon}", 14, true, "#111827")
-        )
+        dongDau.addView(taoText("#${donHang.maDon}", 14, true, "#111827"))
 
         dongDau.addView(
             View(this),
             LinearLayout.LayoutParams(0, 1, 1f)
         )
 
-        dongDau.addView(
-            taoNhan("Mới", "#FEF2F2", "#EF4444")
-        )
-
-        dongDau.addView(
-            taoNhan("Chờ xác nhận", "#FFF7ED", "#F59E0B")
-        )
+        dongDau.addView(taoNhan("Mới", "#FEF2F2", "#EF4444"))
+        dongDau.addView(taoNhan("Chờ xác nhận", "#FFF7ED", "#F59E0B"))
 
         the.addView(dongDau)
 
@@ -308,12 +323,7 @@ class QuanLyDonHangActivity : AppCompatActivity() {
         themDongThanhTien(the, donHang)
 
         the.addView(
-            taoText(
-                "◷  Đặt lúc ${donHang.thoiGian}",
-                10,
-                true,
-                "#F59E0B"
-            )
+            taoText("◷  Đặt lúc ${donHang.thoiGian}", 10, true, "#F59E0B")
         )
 
         val dongNut = LinearLayout(this).apply {
@@ -329,7 +339,7 @@ class QuanLyDonHangActivity : AppCompatActivity() {
 
         dongNut.addView(
             taoNutGiaoDien("Nhận đơn", true) {
-                thongBao("Chức năng nhận đơn chưa triển khai")
+                nhanDonHang(donHang.maDon)
             }
         )
 
@@ -338,10 +348,26 @@ class QuanLyDonHangActivity : AppCompatActivity() {
         return the
     }
 
-    // TẠO THẺ ĐƠN ĐANG CHUẨN BỊ VÀ SẴN SÀNG
-    private fun taoTheDonDangChuanBi(
-        donHang: DonHang
-    ): LinearLayout {
+    // NHẬN ĐƠN - CẬP NHẬT REPOSITORY
+    private fun nhanDonHang(maDon: String) {
+        val thanhCong = DonHangRepository.capNhatTrangThai(
+            this,
+            maDon,
+            DonHang.DANG_CHUAN_BI
+        )
+
+        if (!thanhCong) {
+            thongBao("Không thể nhận đơn hàng")
+            return
+        }
+
+        taiDanhSachDonHang()
+        hienThiTab(DonHang.DANG_CHUAN_BI)
+        thongBao("Đã nhận đơn $maDon")
+    }
+
+    // THẺ ĐƠN ĐANG CHUẨN BỊ / SẴN SÀNG / HOÀN THÀNH
+    private fun taoTheDonDangChuanBi(donHang: DonHang): LinearLayout {
         val the = taoKhungThe("#D1FAE5")
 
         val dongDau = LinearLayout(this).apply {
@@ -349,27 +375,20 @@ class QuanLyDonHangActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        dongDau.addView(
-            taoText("#${donHang.maDon}", 14, true, "#111827")
-        )
+        dongDau.addView(taoText("#${donHang.maDon}", 14, true, "#111827"))
 
         dongDau.addView(
             View(this),
             LinearLayout.LayoutParams(0, 1, 1f)
         )
 
-        val trangThai = if (
-            donHang.trangThai == DonHang.SAN_SANG
-        ) {
-            "Sẵn sàng"
-        } else {
-            "Đang chuẩn bị"
+        val (tenTrangThai, nen, mau) = when (donHang.trangThai) {
+            DonHang.SAN_SANG -> Triple("Sẵn sàng", "#DBEAFE", "#2563EB")
+            DonHang.HOAN_THANH -> Triple("Hoàn thành", "#DCFCE7", "#16A34A")
+            else -> Triple("Đang chuẩn bị", "#DBEAFE", "#2563EB")
         }
 
-        dongDau.addView(
-            taoNhan(trangThai, "#DBEAFE", "#2563EB")
-        )
-
+        dongDau.addView(taoNhan(tenTrangThai, nen, mau))
         the.addView(dongDau)
 
         the.addView(
@@ -382,19 +401,18 @@ class QuanLyDonHangActivity : AppCompatActivity() {
         )
 
         themDanhSachMon(the, donHang)
+        themGhiChu(the, donHang)
         themDongThanhTien(the, donHang)
 
-        val moTaTrangThai = if (
-            donHang.trangThai == DonHang.SAN_SANG
-        ) {
-            "Đã làm xong"
-        } else {
-            "Đang làm"
+        val moTaTrangThai = when (donHang.trangThai) {
+            DonHang.SAN_SANG -> "Đã làm xong"
+            DonHang.HOAN_THANH -> "Đã giao thành công"
+            else -> "Đang làm"
         }
 
         the.addView(
             taoText(
-                "◷  Đã nhận lúc ${donHang.thoiGian} · $moTaTrangThai",
+                "◷  ${donHang.thoiGian} · $moTaTrangThai",
                 10,
                 true,
                 "#F59E0B"
@@ -415,14 +433,11 @@ class QuanLyDonHangActivity : AppCompatActivity() {
         }
 
         the.addView(xemChiTiet)
-
         return the
     }
 
-    // TẠO THẺ ĐƠN ĐÃ HỦY
-    private fun taoTheDonDaHuy(
-        donHang: DonHang
-    ): LinearLayout {
+    // THẺ ĐƠN ĐÃ HỦY
+    private fun taoTheDonDaHuy(donHang: DonHang): LinearLayout {
         val the = taoKhungThe("#FEE2E2")
 
         val dongDau = LinearLayout(this).apply {
@@ -430,19 +445,14 @@ class QuanLyDonHangActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        dongDau.addView(
-            taoText("#${donHang.maDon}", 14, true, "#111827")
-        )
+        dongDau.addView(taoText("#${donHang.maDon}", 14, true, "#111827"))
 
         dongDau.addView(
             View(this),
             LinearLayout.LayoutParams(0, 1, 1f)
         )
 
-        dongDau.addView(
-            taoNhan("Đã hủy", "#FEF2F2", "#EF4444")
-        )
-
+        dongDau.addView(taoNhan("Đã hủy", "#FEF2F2", "#EF4444"))
         the.addView(dongDau)
 
         the.addView(
@@ -494,12 +504,9 @@ class QuanLyDonHangActivity : AppCompatActivity() {
         return the
     }
 
-    // MỞ CHI TIẾT ĐƠN HÀNG
+    // MỞ CHI TIẾT ĐƠN
     private fun moChiTietDonHang(donHang: DonHang) {
-        val intent = Intent(
-            this,
-            ChiTietDonHangActivity::class.java
-        ).apply {
+        val intent = Intent(this, ChiTietDonHangActivity::class.java).apply {
             putExtra("maDon", donHang.maDon)
             putExtra("tenKhach", donHang.tenKhach)
             putExtra("soDienThoai", donHang.soDienThoai)
@@ -529,7 +536,7 @@ class QuanLyDonHangActivity : AppCompatActivity() {
         startActivityForResult(intent, REQUEST_CHI_TIET)
     }
 
-    // NHẬN KẾT QUẢ TỪ MÀN HÌNH CHI TIẾT
+    // NHẬN KẾT QUẢ TỪ CHI TIẾT
     @Deprecated("Dùng để nhận kết quả từ màn hình chi tiết")
     override fun onActivityResult(
         requestCode: Int,
@@ -538,28 +545,24 @@ class QuanLyDonHangActivity : AppCompatActivity() {
     ) {
         super.onActivityResult(requestCode, resultCode, data)
 
-        if (
-            requestCode == REQUEST_CHI_TIET &&
-            resultCode == RESULT_OK
-        ) {
+        if (requestCode == REQUEST_CHI_TIET && resultCode == RESULT_OK) {
             val maDon = data?.getStringExtra("maDon") ?: return
 
-            val donHang = danhSachDangChuanBi.find {
-                it.maDon == maDon
-            } ?: return
+            val thanhCong = DonHangRepository.capNhatTrangThai(
+                this,
+                maDon,
+                DonHang.SAN_SANG
+            )
 
-            donHang.trangThai = DonHang.SAN_SANG
-
-            danhSachDangChuanBi.remove(donHang)
-            danhSachSanSang.add(0, donHang)
-
-            hienThiTab(DonHang.SAN_SANG)
-
-            thongBao("Đơn $maDon đã sẵn sàng")
+            if (thanhCong) {
+                taiDanhSachDonHang()
+                hienThiTab(DonHang.SAN_SANG)
+                thongBao("Đơn $maDon đã sẵn sàng")
+            }
         }
     }
 
-    // HIỂN THỊ BOTTOM SHEET TỪ CHỐI
+    // BOTTOM SHEET TỪ CHỐI ĐƠN
     private fun hienThiLyDoTuChoi(maDon: String) {
         val dialog = BottomSheetDialog(this)
 
@@ -580,28 +583,16 @@ class QuanLyDonHangActivity : AppCompatActivity() {
         val thanhKeo = View(this).apply {
             background = taoNen("#D0D5DD", "#D0D5DD", 10)
 
-            layoutParams = LinearLayout.LayoutParams(
-                dp(36),
-                dp(4)
-            ).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(36), dp(4)).apply {
                 gravity = Gravity.CENTER
                 bottomMargin = dp(20)
             }
         }
 
         khung.addView(thanhKeo)
-
+        khung.addView(taoText("Từ chối đơn #$maDon", 18, true, "#101828"))
         khung.addView(
-            taoText("Từ chối đơn #$maDon", 18, true, "#101828")
-        )
-
-        khung.addView(
-            taoText(
-                "Chọn lý do để thông báo cho khách",
-                13,
-                false,
-                "#667085"
-            )
+            taoText("Chọn lý do để thông báo cho khách", 13, false, "#667085")
         )
 
         val cacLyDo = listOf(
@@ -624,14 +615,10 @@ class QuanLyDonHangActivity : AppCompatActivity() {
                 text = lyDo
                 textSize = 14f
                 setTextColor(Color.parseColor("#101828"))
-
-                buttonTintList =
-                    android.content.res.ColorStateList.valueOf(
-                        Color.parseColor("#16A34A")
-                    )
-
+                buttonTintList = android.content.res.ColorStateList.valueOf(
+                    Color.parseColor("#16A34A")
+                )
                 setPadding(dp(8), dp(8), dp(8), dp(8))
-
                 background = taoNen(
                     if (index == 0) "#ECFDF3" else "#FFFFFF",
                     if (index == 0) "#ECFDF3" else "#E4E7EC",
@@ -681,9 +668,7 @@ class QuanLyDonHangActivity : AppCompatActivity() {
                     12
                 )
 
-                oNhap.visibility = if (
-                    dangChon && index == 3
-                ) {
+                oNhap.visibility = if (dangChon && index == 3) {
                     View.VISIBLE
                 } else {
                     View.GONE
@@ -697,23 +682,15 @@ class QuanLyDonHangActivity : AppCompatActivity() {
         }
 
         val btnQuayLai = taoNutBottomSheet(
-            "Quay lại",
-            "#FFFFFF",
-            "#667085",
-            "#D0D5DD"
+            "Quay lại", "#FFFFFF", "#667085", "#D0D5DD"
         ) {
             dialog.dismiss()
         }
 
         val btnXacNhan = taoNutBottomSheet(
-            "Xác nhận từ chối",
-            "#EF4444",
-            "#FFFFFF",
-            "#EF4444"
+            "Xác nhận từ chối", "#EF4444", "#FFFFFF", "#EF4444"
         ) {
-            val viTri = cacNut.indexOfFirst {
-                it.isChecked
-            }
+            val viTri = cacNut.indexOfFirst { it.isChecked }
 
             if (viTri == -1) {
                 thongBao("Vui lòng chọn lý do từ chối")
@@ -737,7 +714,6 @@ class QuanLyDonHangActivity : AppCompatActivity() {
 
         nhomNut.addView(btnQuayLai)
         nhomNut.addView(btnXacNhan)
-
         khung.addView(nhomNut)
 
         dialog.setContentView(khung)
@@ -761,58 +737,34 @@ class QuanLyDonHangActivity : AppCompatActivity() {
     }
 
     // XỬ LÝ TỪ CHỐI ĐƠN
-    private fun tuChoiDonHang(
-        maDon: String,
-        lyDo: String
-    ) {
-        val donHang = danhSachChoXacNhan.find {
-            it.maDon == maDon
-        }
+    private fun tuChoiDonHang(maDon: String, lyDo: String) {
+        val thanhCong = DonHangRepository.tuChoiDon(this, maDon, lyDo)
 
-        if (donHang == null) {
+        if (!thanhCong) {
             thongBao("Không tìm thấy đơn hàng")
             return
         }
-
-        donHang.trangThai = DonHang.DA_HUY
-        donHang.lyDoTuChoi = lyDo
 
         thoiGianHuy[maDon] = SimpleDateFormat(
             "HH:mm",
             Locale.getDefault()
         ).format(Date())
 
-        danhSachChoXacNhan.remove(donHang)
-        danhSachDaHuy.add(0, donHang)
-
+        taiDanhSachDonHang()
         hienThiTab(DonHang.DA_HUY)
 
         thongBao("Đã từ chối đơn $maDon")
     }
 
-    // THÊM THÔNG TIN KHÁCH
-    private fun themThongTinKhach(
-        the: LinearLayout,
-        donHang: DonHang
-    ) {
-        the.addView(
-            taoText("♙  ${donHang.tenKhach}", 11, false, "#344054")
-        )
-
-        the.addView(
-            taoText("☎  ${donHang.soDienThoai}", 10, false, "#667085")
-        )
-
-        the.addView(
-            taoText("⌖  ${donHang.diaChi}", 10, false, "#667085")
-        )
+    // THÔNG TIN KHÁCH
+    private fun themThongTinKhach(the: LinearLayout, donHang: DonHang) {
+        the.addView(taoText("♙  ${donHang.tenKhach}", 11, false, "#344054"))
+        the.addView(taoText("☎  ${donHang.soDienThoai}", 10, false, "#667085"))
+        the.addView(taoText("⌖  ${donHang.diaChi}", 10, false, "#667085"))
     }
 
-    // THÊM DANH SÁCH MÓN
-    private fun themDanhSachMon(
-        the: LinearLayout,
-        donHang: DonHang
-    ) {
+    // DANH SÁCH MÓN
+    private fun themDanhSachMon(the: LinearLayout, donHang: DonHang) {
         donHang.danhSachMon.forEach { mon ->
             val dongMon = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -820,12 +772,7 @@ class QuanLyDonHangActivity : AppCompatActivity() {
             }
 
             dongMon.addView(
-                taoText(
-                    "${mon.soLuong}x ${mon.tenMon}",
-                    10,
-                    false,
-                    "#344054"
-                )
+                taoText("${mon.soLuong}x ${mon.tenMon}", 10, false, "#344054")
             )
 
             dongMon.addView(
@@ -846,11 +793,8 @@ class QuanLyDonHangActivity : AppCompatActivity() {
         }
     }
 
-    // THÊM GHI CHÚ
-    private fun themGhiChu(
-        the: LinearLayout,
-        donHang: DonHang
-    ) {
+    // GHI CHÚ
+    private fun themGhiChu(the: LinearLayout, donHang: DonHang) {
         if (donHang.ghiChu.isBlank()) return
 
         val ghiChu = TextView(this).apply {
@@ -874,10 +818,7 @@ class QuanLyDonHangActivity : AppCompatActivity() {
     }
 
     // TỔNG TIỀN
-    private fun themDongThanhTien(
-        the: LinearLayout,
-        donHang: DonHang
-    ) {
+    private fun themDongThanhTien(the: LinearLayout, donHang: DonHang) {
         val dongTien = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -893,18 +834,13 @@ class QuanLyDonHangActivity : AppCompatActivity() {
         )
 
         dongTien.addView(
-            taoText(
-                formatTien(donHang.tongTien),
-                14,
-                true,
-                "#111827"
-            )
+            taoText(formatTien(donHang.tongTien), 14, true, "#111827")
         )
 
         the.addView(dongTien)
     }
 
-    // KHUNG THẺ CHUNG
+    // KHUNG THẺ
     private fun taoKhungThe(mauVien: String): LinearLayout {
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -921,7 +857,7 @@ class QuanLyDonHangActivity : AppCompatActivity() {
         }
     }
 
-    // TẠO NÚT BOTTOM SHEET
+    // NÚT BOTTOM SHEET
     private fun taoNutBottomSheet(
         noiDung: String,
         nen: String,
@@ -935,16 +871,14 @@ class QuanLyDonHangActivity : AppCompatActivity() {
             textSize = 13f
             setTextColor(Color.parseColor(mauChu))
 
-            backgroundTintList =
-                android.content.res.ColorStateList.valueOf(
-                    Color.parseColor(nen)
-                )
+            backgroundTintList = android.content.res.ColorStateList.valueOf(
+                Color.parseColor(nen)
+            )
 
             strokeWidth = dp(1)
-            strokeColor =
-                android.content.res.ColorStateList.valueOf(
-                    Color.parseColor(mauVien)
-                )
+            strokeColor = android.content.res.ColorStateList.valueOf(
+                Color.parseColor(mauVien)
+            )
 
             cornerRadius = dp(30)
             insetTop = 0
@@ -965,7 +899,7 @@ class QuanLyDonHangActivity : AppCompatActivity() {
         }
     }
 
-    // TẠO NÚT TRÊN THẺ ĐƠN
+    // NÚT TRÊN THẺ ĐƠN
     private fun taoNutGiaoDien(
         noiDung: String,
         nutChinh: Boolean,
@@ -978,8 +912,7 @@ class QuanLyDonHangActivity : AppCompatActivity() {
             setTypeface(null, Typeface.BOLD)
 
             setTextColor(
-                if (nutChinh) Color.WHITE
-                else Color.parseColor("#EF4444")
+                if (nutChinh) Color.WHITE else Color.parseColor("#EF4444")
             )
 
             background = taoNen(
@@ -1063,12 +996,8 @@ class QuanLyDonHangActivity : AppCompatActivity() {
         return (giaTri * resources.displayMetrics.density).toInt()
     }
 
-    // HIỂN THỊ THÔNG BÁO
+    // THÔNG BÁO
     private fun thongBao(noiDung: String) {
-        Toast.makeText(
-            this,
-            noiDung,
-            Toast.LENGTH_SHORT
-        ).show()
+        Toast.makeText(this, noiDung, Toast.LENGTH_SHORT).show()
     }
 }

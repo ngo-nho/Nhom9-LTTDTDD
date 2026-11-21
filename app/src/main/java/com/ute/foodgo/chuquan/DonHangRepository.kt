@@ -124,6 +124,16 @@ object DonHangRepository {
             .putString(KHOA_DANH_SACH, mang.toString())
             .apply()
     }
+    // RESET LẠI DANH SÁCH ĐƠN HÀNG MẪU
+    fun resetDonHangMau(context: Context): MutableList<DonHang> {
+        val danhSach = taoDuLieuMau()
+
+        // Lưu lại danh sách đơn hàng mẫu
+        luuDanhSach(context, danhSach)
+
+        // Đọc lại để bổ sung các đơn hoàn thành mẫu
+        return layDanhSach(context)
+    }
 
     fun capNhatTrangThai(
         context: Context,
@@ -131,9 +141,12 @@ object DonHangRepository {
         trangThaiMoi: String
     ): Boolean {
         val danhSach = layDanhSach(context)
-        val don = danhSach.find { it.maDon == maDon } ?: return false
 
-        don.trangThai = trangThaiMoi
+        val donHang = danhSach.find { it.maDon == maDon }
+            ?: return false
+
+        donHang.trangThai = trangThaiMoi
+
         luuDanhSach(context, danhSach)
 
         return true

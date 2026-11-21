@@ -1,6 +1,6 @@
 
 package com.ute.foodgo.chuquan
-import com.ute.foodgo.chuquan.TaiKhoanChuQuanActivity
+
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.os.Bundle
@@ -9,7 +9,8 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.ute.foodgo.R
 import com.ute.foodgo.databinding.ActivityTrangChuChuQuanBinding
-
+import java.text.NumberFormat
+import java.util.Locale
 
 class TrangChuChuQuanActivity : AppCompatActivity() {
 
@@ -27,12 +28,12 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
         binding = ActivityTrangChuChuQuanBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-
         dangMoCua = preferences.getBoolean("dangMoCua", true)
 
         hienThiThongTinQuan()
         hienThiTrangThaiQuan()
         xuLyDieuHuong()
+        hienThiTongDoanhThu()
     }
 
     override fun onResume() {
@@ -48,7 +49,6 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
 
     // HIỂN THỊ THÔNG TIN QUÁN
     private fun hienThiThongTinQuan() {
-
         binding.tvTenQuan.text =
             preferences.getString("tenQuan", "Quán Ăn Ngon")
 
@@ -64,8 +64,6 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
 
     // HIỂN THỊ GIAO DIỆN THEO TRẠNG THÁI QUÁN
     private fun hienThiTrangThaiQuan() {
-
-        // Tạm ngắt sự kiện khi cập nhật trạng thái Switch
         binding.swTrangThai.setOnCheckedChangeListener(null)
         binding.swTrangThai.isChecked = dangMoCua
 
@@ -89,7 +87,6 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
             )
         )
 
-        // Màu Switch
         binding.swTrangThai.thumbTintList =
             ColorStateList.valueOf(getColor(android.R.color.white))
 
@@ -101,7 +98,6 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
                 )
             )
 
-        // Ẩn hoặc hiện đơn hàng
         binding.cardDonHang1.visibility =
             if (dangMoCua) View.VISIBLE else View.GONE
 
@@ -113,17 +109,17 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
 
         binding.tvXemTatCa.isEnabled = dangMoCua
 
-        // Đăng ký lại sự kiện sau khi cập nhật giao diện
         xuLyTrangThaiQuan()
     }
-    // hiển thị tổng doanh thu
+
+    // HIỂN THỊ TỔNG DOANH THU
     private fun hienThiTongDoanhThu() {
         val tongTien = DonHangRepository.layDanhSach(this)
             .filter { it.trangThai == DonHang.HOAN_THANH }
             .sumOf { it.tongTien }
 
-        val dinhDang = java.text.NumberFormat.getNumberInstance(
-            java.util.Locale("vi", "VN")
+        val dinhDang = NumberFormat.getNumberInstance(
+            Locale("vi", "VN")
         )
 
         binding.tvDoanhThu.text = dinhDang.format(tongTien) + "đ"
@@ -131,7 +127,6 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
 
     // XỬ LÝ ĐÓNG / MỞ QUÁN
     private fun xuLyTrangThaiQuan() {
-
         binding.swTrangThai.setOnCheckedChangeListener { _, isChecked ->
 
             if (dangMoCua == isChecked) {
@@ -140,20 +135,15 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
 
             dangMoCua = isChecked
 
-            // Lưu trạng thái quán
             preferences.edit()
                 .putBoolean("dangMoCua", dangMoCua)
                 .apply()
 
-            // Cập nhật giao diện
             hienThiTrangThaiQuan()
 
             thongBao(
-                if (dangMoCua) {
-                    "Quán đã mở cửa"
-                } else {
-                    "Quán đã đóng cửa"
-                }
+                if (dangMoCua) "Quán đã mở cửa"
+                else "Quán đã đóng cửa"
             )
         }
     }
@@ -182,7 +172,10 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
         }
 
         binding.navTaiKhoan.setOnClickListener {
-            thongBao("Tài khoản chưa được triển khai")
+            startActivity(
+                Intent(this, TaiKhoanChuQuanActivity::class.java)
+            )
+            finish()
         }
 
         binding.imgThongBao.setOnClickListener {
@@ -197,14 +190,62 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
                 )
             )
         }
+
         binding.cardDoanhThu.setOnClickListener {
             startActivity(
                 Intent(this, DoanhThuActivity::class.java)
             )
         }
-        binding.navTaiKhoan.setOnClickListener {
-            startActivity(Intent(this, TaiKhoanChuQuanActivity::class.java))
-            finish()
+
+        // NHẬN ĐƠN HÀNG 1
+        binding.btnNhanDon1.setOnClickListener {
+            nhanDonHang(0)
+        }
+
+        // NHẬN ĐƠN HÀNG 2
+        binding.btnNhanDon2.setOnClickListener {
+            nhanDonHang(1)
+        }
+    }
+
+    // NHẬN ĐƠN - CẬP NHẬT REPOSITORY
+    private fun nhanDonHang(viTri: Int) {
+
+        val danhSachChoXacNhan = DonHangRepository.layDanhSach(this)
+            .filter { it.trangThai == DonHang.CHO_XAC_NHAN }
+
+        if (viTri !in danhSachChoXacNhan.indices) {
+            thongBao("Đơn hàng không còn chờ xác nhận")
+            return
+        }
+
+        val donHang = danhSachChoXacNhan[viTri]
+
+        val capNhatThanhCong = DonHangRepository.capNhatTrangThai(
+            this,
+            donHang.maDon,
+            DonHang.DANG_CHUAN_BI
+        )
+
+        if (capNhatThanhCong) {
+            hienThiTongDoanhThu()
+
+            thongBao("Đã nhận đơn ${donHang.maDon}")
+
+            // Mở màn hình quản lý đơn hàng ở tab đang chuẩn bị
+            val intent = Intent(
+                this,
+                QuanLyDonHangActivity::class.java
+            )
+
+            intent.putExtra(
+                "TAB_DON_HANG",
+                DonHang.DANG_CHUAN_BI
+            )
+
+            startActivity(intent)
+        } else {
+            thongBao("Nhận đơn thất bại")
         }
     }
 

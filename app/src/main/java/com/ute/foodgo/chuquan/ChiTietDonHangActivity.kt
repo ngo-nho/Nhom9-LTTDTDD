@@ -19,7 +19,8 @@ import java.util.Locale
 class ChiTietDonHangActivity : AppCompatActivity() {
 
     private var maDon = ""
-    private var trangThai = DonHang.DANG_CHUAN_BI
+    private var trangThai = DonHang.CHO_XAC_NHAN
+    private var donHangHienTai: DonHang? = null
 
     private lateinit var root: LinearLayout
 
@@ -34,8 +35,6 @@ class ChiTietDonHangActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         maDon = intent.getStringExtra("maDon") ?: ""
-        trangThai = intent.getStringExtra("trangThai")
-            ?: DonHang.DANG_CHUAN_BI
 
         tenMon.addAll(
             intent.getStringArrayListExtra("tenMon") ?: arrayListOf()
@@ -46,6 +45,14 @@ class ChiTietDonHangActivity : AppCompatActivity() {
         )
 
         donGia = intent.getLongArrayExtra("donGia") ?: longArrayOf()
+
+        // Đọc trạng thái mới nhất từ Repository
+        donHangHienTai = DonHangRepository
+            .layDanhSach(this)
+            .find { it.maDon == maDon }
+
+        trangThai = donHangHienTai?.trangThai
+            ?: DonHang.CHO_XAC_NHAN
 
         hienThiGiaoDien()
     }
@@ -170,11 +177,35 @@ class ChiTietDonHangActivity : AppCompatActivity() {
             LinearLayout.LayoutParams(0, 1, 1f)
         )
 
-        val nhanTrangThai = if (trangThai == DonHang.SAN_SANG) {
-            "Sẵn sàng"
-        } else {
-            "Đang chuẩn bị"
+        val nhanTrangThai = trangThai
+
+        val (mauNenTrangThai, mauChuTrangThai) = when (trangThai) {
+            DonHang.CHO_XAC_NHAN ->
+                "#FEF3C7" to "#92400E"
+
+            DonHang.DANG_CHUAN_BI ->
+                "#DBEAFE" to "#2563EB"
+
+            DonHang.SAN_SANG ->
+                "#D1FAE5" to "#047857"
+
+            DonHang.HOAN_THANH ->
+                "#DCFCE7" to "#15803D"
+
+            DonHang.DA_HUY ->
+                "#FEE2E2" to "#DC2626"
+
+            else ->
+                "#F2F4F7" to "#667085"
         }
+
+        dongMaDon.addView(
+            taoNhan(
+                nhanTrangThai,
+                mauNenTrangThai,
+                mauChuTrangThai
+            )
+        )
 
         dongMaDon.addView(
             taoNhan(nhanTrangThai, "#DBEAFE", "#2563EB")
@@ -316,7 +347,6 @@ class ChiTietDonHangActivity : AppCompatActivity() {
 
         theMon.addView(dongTong)
         noiDung.addView(theMon)
-
         // TIẾN TRÌNH ĐƠN HÀNG
         val theTienTrinh = taoThe()
 
@@ -324,74 +354,157 @@ class ChiTietDonHangActivity : AppCompatActivity() {
             taoText("Tiến trình đơn hàng", 12, true, "#101828")
         )
 
-        val cacBuoc = listOf(
-            "Đã đặt" to "12:18",
-            "Quán xác nhận" to "12:19",
-            "Đang chuẩn bị" to "Hiện tại",
-            "Tài xế nhận đơn" to "Chưa có tài xế",
-            "Đang giao" to "Chờ cập nhật",
-            "Hoàn thành" to "Chờ cập nhật"
-        )
+        if (trangThai == DonHang.DA_HUY) {
 
-        cacBuoc.forEachIndexed { index, buoc ->
-            val dangHoanThanh = index <= 2
-            val hienTai = index == 2
-
-            val dong = LinearLayout(this).apply {
+            // ĐƠN HÀNG ĐÃ HỦY
+            val dongHuy = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, dp(5), 0, dp(5))
+                setPadding(dp(8), dp(12), dp(8), dp(12))
+                background = taoNen("#FEF2F2", "#FECACA", 8)
             }
 
-            val dauCham = TextView(this).apply {
-                text = if (dangHoanThanh) "●" else "○"
+            val dauHuy = TextView(this).apply {
+                text = "●"
                 textSize = 17f
                 gravity = Gravity.CENTER
-
-                setTextColor(
-                    Color.parseColor(
-                        if (dangHoanThanh) xanh else "#D0D5DD"
-                    )
-                )
+                setTextColor(Color.parseColor("#DC2626"))
             }
 
-            dong.addView(
-                dauCham,
+            dongHuy.addView(
+                dauHuy,
                 LinearLayout.LayoutParams(dp(26), dp(26))
             )
 
-            dong.addView(
+            dongHuy.addView(
                 taoText(
-                    buoc.first,
-                    10,
-                    hienTai,
-                    if (hienTai) xanh else "#344054"
+                    "Đơn hàng đã bị hủy",
+                    11,
+                    true,
+                    "#DC2626"
                 ),
                 LinearLayout.LayoutParams(0, -2, 1f)
             )
 
-            dong.addView(
-                taoText(
-                    buoc.second,
-                    9,
-                    false,
-                    if (hienTai) xanh else xam
-                )
+            dongHuy.addView(
+                taoText("Đã hủy", 9, false, "#DC2626")
             )
 
-            if (hienTai) {
-                dong.background = taoNen(
-                    "#ECFDF3",
-                    "#ECFDF3",
-                    8
+            theTienTrinh.addView(dongHuy)
+
+            // LÝ DO HỦY
+            val lyDoHuy = intent.getStringExtra("lyDoTuChoi").orEmpty()
+
+            if (lyDoHuy.isNotBlank()) {
+                theTienTrinh.addView(
+                    taoText(
+                        "Lý do: $lyDoHuy",
+                        10,
+                        false,
+                        "#667085"
+                    )
                 )
             }
 
-            theTienTrinh.addView(dong)
+        } else {
+
+            // DANH SÁCH CÁC BƯỚC
+            val cacBuoc = listOf(
+                "Đã đặt" to "12:18",
+                "Quán xác nhận" to "12:19",
+                "Đang chuẩn bị" to "Hiện tại",
+                "Tài xế nhận đơn" to "Chưa có tài xế",
+                "Đang giao" to "Chờ cập nhật",
+                "Hoàn thành" to "Chờ cập nhật"
+            )
+
+            // XÁC ĐỊNH BƯỚC HIỆN TẠI
+            val buocHienTai = when (trangThai) {
+                DonHang.CHO_XAC_NHAN -> 0
+                DonHang.DANG_CHUAN_BI -> 2
+                DonHang.SAN_SANG -> 3
+                DonHang.HOAN_THANH -> 5
+                else -> -1
+            }
+
+            // HIỂN THỊ TIẾN TRÌNH
+            cacBuoc.forEachIndexed { index, buoc ->
+
+                val tenBuoc = buoc.first
+                val dangHoanThanh = buocHienTai >= index
+                val hienTai = buocHienTai == index
+
+                val dong = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, dp(5), 0, dp(5))
+                }
+
+                // DẤU CHẤM TIẾN TRÌNH
+                val dauCham = TextView(this).apply {
+                    text = if (dangHoanThanh) "●" else "○"
+                    textSize = 17f
+                    gravity = Gravity.CENTER
+
+                    setTextColor(
+                        Color.parseColor(
+                            if (dangHoanThanh) xanh else "#D0D5DD"
+                        )
+                    )
+                }
+
+                dong.addView(
+                    dauCham,
+                    LinearLayout.LayoutParams(dp(26), dp(26))
+                )
+
+                // TÊN BƯỚC
+                dong.addView(
+                    taoText(
+                        tenBuoc,
+                        10,
+                        hienTai,
+                        if (hienTai) xanh else "#344054"
+                    ),
+                    LinearLayout.LayoutParams(0, -2, 1f)
+                )
+
+                // THỜI GIAN / TRẠNG THÁI
+                dong.addView(
+                    taoText(
+                        when {
+                            hienTai ->
+                                "Hiện tại"
+
+                            dangHoanThanh ->
+                                buoc.second
+
+                            else ->
+                                "Chờ cập nhật"
+                        },
+                        9,
+                        false,
+                        if (hienTai) xanh else xam
+                    )
+                )
+
+                // HIGHLIGHT BƯỚC HIỆN TẠI
+                if (hienTai) {
+                    dong.background = taoNen(
+                        "#ECFDF3",
+                        "#ECFDF3",
+                        8
+                    )
+                }
+
+                theTienTrinh.addView(dong)
+            }
         }
 
+// THÊM TIẾN TRÌNH VÀO NỘI DUNG
         noiDung.addView(theTienTrinh)
 
+// CUỘN NỘI DUNG
         scrollView.addView(noiDung)
 
         root.addView(
@@ -402,6 +515,7 @@ class ChiTietDonHangActivity : AppCompatActivity() {
                 1f
             )
         )
+
 
         // NÚT BÁO MÓN ĐÃ XONG
         val khungNut = LinearLayout(this).apply {

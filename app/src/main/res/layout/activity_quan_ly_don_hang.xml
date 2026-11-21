@@ -45,14 +45,15 @@
                 android:textSize="11sp" />
         </LinearLayout>
 
-        <TextView
+        <ImageView
             android:id="@+id/imgThongBao"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:gravity="center"
-            android:text="♧"
-            android:textColor="#16A34A"
-            android:textSize="23sp"
+            android:layout_gravity="center"
+            android:src="@drawable/ic_thong_bao"
+            android:contentDescription="Thông báo"
+            android:scaleType="fitCenter"
+            android:padding="8dp"
             android:background="@drawable/bg_nen_thong_bao" />
     </LinearLayout>
 
