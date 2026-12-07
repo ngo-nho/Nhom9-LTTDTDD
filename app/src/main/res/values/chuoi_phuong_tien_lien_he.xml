@@ -1,0 +1,18 @@
+<resources>
+    <string name="tai_xe_loai_phuong_tien">Loại phương tiện</string>
+    <string name="tai_xe_xe_may">Xe máy</string>
+    <string name="tai_xe_hang_xe">Hãng xe</string>
+    <string name="tai_xe_honda">Honda</string>
+    <string name="tai_xe_dong_xe">Dòng xe</string>
+    <string name="tai_xe_wave_alpha">Wave Alpha</string>
+    <string name="tai_xe_nhan_bien_so">Biển số</string>
+    <string name="tai_xe_phuong_tien_chi_doc">Thông tin phương tiện đang ở chế độ chỉ xem.</string>
+    <string name="tai_xe_lien_he_chua_cap_nhat">Chưa cập nhật</string>
+    <string name="tai_xe_lien_he_dang_cap_nhat">Thông tin liên hệ đang được cập nhật. Các kênh chưa có thông tin sẽ chưa sử dụng được.</string>
+    <string name="tai_xe_ho_tro_tai_xe">Hỗ trợ tài xế FoodGo</string>
+    <string name="tai_xe_so_dien_thoai_ho_tro">Số điện thoại hỗ trợ</string>
+    <string name="tai_xe_email_ho_tro">Email hỗ trợ</string>
+    <string name="tai_xe_goi_quan_tri">Mở trình gọi điện</string>
+    <string name="tai_xe_gui_email_quan_tri">Soạn email</string>
+    <string name="tai_xe_lien_he_khong_tu_gui">Bạn xác nhận cuộc gọi hoặc gửi email trong ứng dụng tương ứng.</string>
+</resources>

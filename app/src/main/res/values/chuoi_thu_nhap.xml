@@ -1,0 +1,20 @@
+<resources>
+    <string name="tai_xe_loc_hom_nay">Hôm nay</string>
+    <string name="tai_xe_loc_tuan_nay">Tuần này</string>
+    <string name="tai_xe_loc_thang_nay">Tháng này</string>
+    <string name="tai_xe_tong_thu_nhap_hom_nay">Tổng thu nhập hôm nay</string>
+    <string name="tai_xe_tong_thu_nhap_tuan_nay">Tổng thu nhập tuần này</string>
+    <string name="tai_xe_tong_thu_nhap_thang_nay">Tổng thu nhập tháng này</string>
+    <string name="tai_xe_thong_ke_don_chuyen">%1$d chuyến hoàn thành · %2$d đơn đã giao · 4.9 sao</string>
+    <string name="tai_xe_thu_nhap_7_ngay">Thu nhập 7 ngày gần nhất</string>
+    <string name="tai_xe_chuyen_gan_day">Chuyến gần đây</string>
+    <string name="tai_xe_thu_nhap_khong_gom_thu_ho">Chỉ tính thu nhập giao hàng, không gồm tiền thu hộ.</string>
+    <string name="tai_xe_thu_ho_trong_ky">Tiền mặt đã thu hộ trong kỳ: %1$s</string>
+    <string name="tai_xe_thu_nhap_chuyen_trong_ky">+%1$s</string>
+    <string name="tai_xe_so_don_trong_chuyen">%1$d đơn · Hoàn thành</string>
+    <string name="tai_xe_chuyen_chua_xong">Đang giao · Đã giao %1$d/%2$d đơn</string>
+    <string name="tai_xe_thu_ho_hang">Thu hộ trong kỳ: %1$s</string>
+    <string name="tai_xe_bieu_do_mo_ta">Thu nhập 7 ngày gần nhất: %1$s</string>
+    <string name="tai_xe_chua_co_thu_nhap">Chưa có thu nhập trong kỳ này</string>
+    <string name="tai_xe_gioi_han_chuyen_gan_day">Hiển thị tối đa 10 chuyến gần nhất trong kỳ.</string>
+</resources>

@@ -1,0 +1,23 @@
+<resources>
+    <string name="tai_xe_tieu_de_bao_su_co">Báo sự cố / Yêu cầu hủy</string>
+    <string name="tai_xe_pham_vi_su_co">Thông tin chuyến · %1$s</string>
+    <string name="tai_xe_luu_y_bao_cao">Báo cáo sẽ chờ xử lý. Gửi báo cáo không tự hủy đơn hoặc kết thúc chuyến.</string>
+    <string name="tai_xe_don_bi_anh_huong">Đơn bị ảnh hưởng</string>
+    <string name="tai_xe_ca_chuyen">Cả chuyến (các đơn chưa giao)</string>
+    <string name="tai_xe_chon_ly_do">Lý do báo cáo</string>
+    <string name="tai_xe_ly_do_xe">Xe hỏng / Sự cố giao thông</string>
+    <string name="tai_xe_ly_do_khach">Khách không nghe máy / Sai địa chỉ</string>
+    <string name="tai_xe_ly_do_quan">Quán hết món / Đóng cửa / Chuẩn bị quá lâu</string>
+    <string name="tai_xe_ly_do_khac">Lý do khác</string>
+    <string name="tai_xe_ghi_chu_su_co">Mô tả thêm (tối đa 500 ký tự)</string>
+    <string name="tai_xe_nhap_ly_do_khac">Vui lòng nhập lý do khác</string>
+    <string name="tai_xe_gui_bao_cao">Gửi báo cáo</string>
+    <string name="tai_xe_quay_lai_bao_cao">Quay lại</string>
+    <string name="tai_xe_dong_bao_cao">Đóng</string>
+    <string name="tai_xe_su_co_cho_xu_ly">Đã gửi báo cáo — chờ xử lý</string>
+    <string name="tai_xe_bao_cao_da_luu">Báo cáo mẫu đã được lưu trên thiết bị. Tiến độ, hàng hóa và tiền của chuyến vẫn được giữ nguyên.</string>
+    <string name="tai_xe_loi_gui_bao_cao">Chuyến đã thay đổi hoặc báo cáo này đang chờ xử lý. Vui lòng kiểm tra lại.</string>
+    <string name="tai_xe_chon_pham_vi_ly_do">Vui lòng chọn đơn bị ảnh hưởng và lý do</string>
+    <string name="tai_xe_pham_vi_don">Đơn #%1$s · %2$s</string>
+    <string name="tai_xe_don_da_giao_su_co">Đơn #%1$s · Đã giao</string>
+</resources>

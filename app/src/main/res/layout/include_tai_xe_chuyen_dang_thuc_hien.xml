@@ -1,0 +1,8 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+    android:padding="20dp" android:background="@drawable/tai_xe_nen_card">
+    <TextView style="@style/TaiXe.NoiDung" android:text="@string/tai_xe_dang_thuc_hien" android:textSize="18sp" android:textStyle="bold" />
+    <TextView android:id="@+id/loaiChuyenDangThucHien" style="@style/TaiXe.NoiDung" android:layout_marginTop="16dp" android:text="@string/tai_xe_ghep" android:textColor="@color/tai_xe_xanh" android:textStyle="bold" />
+    <TextView android:id="@+id/tienDoChuyen" style="@style/TaiXe.ChuPhu" android:layout_marginTop="8dp" android:text="@string/tai_xe_tien_do_mau" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/tiepTuc" style="@style/TaiXe.Nut" android:layout_width="match_parent" android:layout_marginTop="20dp" android:text="@string/tai_xe_tiep_tuc" />
+</LinearLayout>

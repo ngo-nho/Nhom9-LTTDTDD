@@ -1,0 +1,10 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="20dp">
+    <TextView style="@style/TaiXe.NoiDung" android:text="@string/tai_xe_don_giao" android:textSize="24sp" android:textStyle="bold" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" android:gravity="center">
+        <ImageView android:layout_width="112dp" android:layout_height="112dp" android:padding="32dp" android:background="@drawable/tai_xe_nen_nhan" android:src="@drawable/tai_xe_ic_don" android:importantForAccessibility="no" />
+        <TextView style="@style/TaiXe.NoiDung" android:layout_marginTop="24dp" android:text="@string/tai_xe_chua_co_don_dang_giao" android:textStyle="bold" android:textSize="22sp" android:gravity="center" />
+        <TextView style="@style/TaiXe.NoiDung" android:layout_marginTop="12dp" android:text="@string/tai_xe_nhan_o_trang_chu" android:textColor="@color/tai_xe_chu_phu" android:gravity="center" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/veTrangChu" style="@style/TaiXe.Nut" android:layout_marginTop="24dp" android:text="@string/tai_xe_ve_trang_chu" />
+    </LinearLayout>
+</LinearLayout>

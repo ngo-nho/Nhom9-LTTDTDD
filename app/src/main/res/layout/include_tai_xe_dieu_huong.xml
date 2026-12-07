@@ -1,0 +1,6 @@
+<com.google.android.material.bottomnavigation.BottomNavigationView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@color/tai_xe_trang"
+    app:menu="@menu/tai_xe_dieu_huong" app:labelVisibilityMode="labeled"
+    app:itemIconTint="@color/tai_xe_mau_tab" app:itemTextColor="@color/tai_xe_mau_tab"
+    app:itemActiveIndicatorStyle="@style/TaiXe.ChiBaoTab" />

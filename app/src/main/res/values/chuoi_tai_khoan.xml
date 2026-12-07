@@ -1,0 +1,23 @@
+<resources>
+    <string name="tai_xe_so_dien_thoai_ho_so">0912 000 111</string>
+    <string name="tai_xe_da_xac_minh">✓ Đã xác minh</string>
+    <string name="tai_xe_danh_gia_ho_so"><font color="#F59E0B">☆</font> 4.9 sao · %1$d chuyến</string>
+    <string name="tai_xe_phuong_tien">Phương tiện</string>
+    <string name="tai_xe_ten_phuong_tien">Honda Wave Alpha</string>
+    <string name="tai_xe_bien_so">43A-123.45</string>
+    <string name="tai_xe_lich_su_giao_hang">Lịch sử giao hàng</string>
+    <string name="tai_xe_doi_mat_khau">Đổi mật khẩu</string>
+    <string name="tai_xe_lien_he_quan_tri">Liên hệ quản trị viên</string>
+    <string name="tai_xe_dang_xuat">Đăng xuất</string>
+    <string name="tai_xe_xac_nhan_dang_xuat">Đăng xuất?</string>
+    <string name="tai_xe_mo_ta_dang_xuat">Bạn sẽ không nhận được đơn mới khi đăng xuất.</string>
+    <string name="tai_xe_dang_xuat_la_mo_phong">Thao tác mô phỏng trong bản demo.</string>
+    <string name="tai_xe_o_lai">Ở lại</string>
+    <string name="tai_xe_chan_dang_xuat">Bạn đang có chuyến. Hãy hoàn thành hoặc xử lý chuyến trước khi đăng xuất.</string>
+    <string name="tai_xe_da_mo_phong_dang_xuat">Đã mô phỏng đăng xuất và tắt nhận đơn</string>
+    <string name="tai_xe_phien_ban">FoodGo Tài xế · v%1$s</string>
+    <string name="tai_xe_mui_ten_muc">›</string>
+    <string name="tai_xe_phuong_tien_chi_xem">Thông tin phương tiện hiện chỉ xem, chưa hỗ trợ cập nhật.</string>
+    <string name="tai_xe_mat_khau_chua_ket_noi">Đổi mật khẩu sẽ được kết nối khi tích hợp đăng nhập.</string>
+    <string name="tai_xe_quan_tri_chua_cau_hinh">Chưa cấu hình kênh liên hệ quản trị viên trong bản demo.</string>
+</resources>

@@ -1,0 +1,31 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="20dp" android:background="@drawable/tai_xe_nen_card">
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/quayLai"
+        style="@style/Widget.MaterialComponents.Button.TextButton"
+        android:layout_width="wrap_content" android:layout_height="48dp"
+        android:layout_gravity="start" android:paddingStart="0dp" android:paddingEnd="12dp"
+        android:text="@string/tai_xe_quay_lai_popup" android:textAllCaps="false"
+        android:textColor="@color/tai_xe_xanh" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        <TextView android:id="@+id/loaiChuyen" style="@style/TaiXe.ChuPhu" android:layout_width="0dp" android:layout_weight="1" android:textColor="@color/tai_xe_xanh" android:textStyle="bold" />
+        <TextView android:id="@+id/demNguoc" style="@style/TaiXe.NoiDung" android:minWidth="56dp" android:padding="10dp" android:gravity="center" android:background="@drawable/tai_xe_nen_nhan" android:textColor="@color/tai_xe_xanh" android:textStyle="bold" android:fontFamily="monospace" android:accessibilityLiveRegion="none" />
+    </LinearLayout>
+    <androidx.core.widget.NestedScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="16dp" android:fillViewport="false">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView android:id="@+id/quan" style="@style/TaiXe.NoiDung" android:layout_width="match_parent" android:textStyle="bold" android:lineSpacingExtra="4dp" />
+            <TextView android:id="@+id/loTrinh" style="@style/TaiXe.ChuPhu" android:layout_marginTop="14dp" android:textColor="@color/tai_xe_xanh" />
+            <TextView android:id="@+id/chiTietDon" style="@style/TaiXe.NoiDung" android:layout_width="match_parent" android:layout_marginTop="14dp" android:lineSpacingExtra="4dp" />
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="16dp" android:background="@color/tai_xe_vien_xam" />
+            <TextView android:id="@+id/quangDuong" style="@style/TaiXe.ChuPhu" />
+            <TextView android:id="@+id/thuNhap" style="@style/TaiXe.NoiDung" android:layout_marginTop="12dp" android:textColor="@color/tai_xe_xanh" android:textStyle="bold" />
+            <TextView style="@style/TaiXe.ChuPhu" android:layout_marginTop="6dp" android:layout_marginBottom="12dp" android:text="@string/tai_xe_thu_nhap_chi_mau" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+    <TextView android:id="@+id/tongCanThu" style="@style/TaiXe.NoiDung" android:layout_width="match_parent" android:padding="12dp" android:layout_marginTop="12dp" android:background="@drawable/tai_xe_nen_thong_ke_cam" android:textColor="#B45309" android:textStyle="bold" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp">
+        <com.google.android.material.button.MaterialButton android:id="@+id/tuChoi" style="@style/TaiXe.NutPhu" android:layout_width="0dp" android:layout_weight="1" android:layout_marginEnd="10dp" android:text="@string/tai_xe_tu_choi" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/nhanChuyen" style="@style/TaiXe.Nut" android:layout_width="0dp" android:layout_weight="1" />
+    </LinearLayout>
+</LinearLayout>
