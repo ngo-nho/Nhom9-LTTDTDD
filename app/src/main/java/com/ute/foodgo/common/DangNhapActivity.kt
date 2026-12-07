@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.ute.foodgo.chuquan.TrangChuChuQuanActivity
+import com.ute.foodgo.driver.TrangChuActivity
 import com.ute.foodgo.databinding.ActivityDangNhapBinding
 
 class DangNhapActivity : AppCompatActivity() {
@@ -28,17 +29,20 @@ class DangNhapActivity : AppCompatActivity() {
 
     private fun xuLyDangNhap() {
         binding.btnDangNhap.setOnClickListener {
+
             val taiKhoanNhap = binding.edtTaiKhoan.text.toString().trim()
             val matKhau = binding.edtMatKhauDangNhap.text.toString()
 
             if (taiKhoanNhap.isEmpty()) {
-                binding.edtTaiKhoan.error = "Vui lòng nhập email hoặc số điện thoại"
+                binding.edtTaiKhoan.error =
+                    "Vui lòng nhập email hoặc số điện thoại"
                 binding.edtTaiKhoan.requestFocus()
                 return@setOnClickListener
             }
 
             if (matKhau.isEmpty()) {
-                binding.edtMatKhauDangNhap.error = "Vui lòng nhập mật khẩu"
+                binding.edtMatKhauDangNhap.error =
+                    "Vui lòng nhập mật khẩu"
                 binding.edtMatKhauDangNhap.requestFocus()
                 return@setOnClickListener
             }
@@ -61,13 +65,28 @@ class DangNhapActivity : AppCompatActivity() {
             // Lưu phiên đăng nhập
             PhienDangNhap.luu(this, taiKhoan)
 
-            // Điều hướng theo Role
+            // Điều hướng theo vai trò
             when (taiKhoan.vaiTro) {
+
                 "CHU_QUAN" -> {
                     val intent = Intent(
                         this,
                         TrangChuChuQuanActivity::class.java
                     )
+
+                    intent.flags =
+                        Intent.FLAG_ACTIVITY_NEW_TASK or
+                                Intent.FLAG_ACTIVITY_CLEAR_TASK
+
+                    startActivity(intent)
+                }
+
+                "TAI_XE" -> {
+                    val intent = Intent(
+                        this,
+                        TrangChuActivity::class.java
+                    )
+
                     intent.flags =
                         Intent.FLAG_ACTIVITY_NEW_TASK or
                                 Intent.FLAG_ACTIVITY_CLEAR_TASK
@@ -81,16 +100,8 @@ class DangNhapActivity : AppCompatActivity() {
                         "Đăng nhập thành công - Khách hàng",
                         Toast.LENGTH_SHORT
                     ).show()
-                    // Chờ tích hợp màn hình actor Khách hàng
-                }
 
-                "TAI_XE" -> {
-                    Toast.makeText(
-                        this,
-                        "Đăng nhập thành công - Tài xế",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    // Chờ tích hợp màn hình actor Tài xế
+                    // Chờ tích hợp màn hình actor Khách hàng
                 }
 
                 else -> {
@@ -106,7 +117,9 @@ class DangNhapActivity : AppCompatActivity() {
 
     private fun xuLyDangKy() {
         binding.tvDangKy.setOnClickListener {
-            startActivity(Intent(this, DangKyActivity::class.java))
+            startActivity(
+                Intent(this, DangKyActivity::class.java)
+            )
             finish()
         }
     }
