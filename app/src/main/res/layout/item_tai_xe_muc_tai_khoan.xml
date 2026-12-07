@@ -1,0 +1,8 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="60dp"
+    android:gravity="center_vertical" android:paddingHorizontal="16dp" android:paddingVertical="8dp"
+    android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground">
+    <ImageView android:id="@+id/bieuTuong" android:layout_width="22dp" android:layout_height="22dp" android:importantForAccessibility="no" />
+    <TextView android:id="@+id/tieuDe" style="@style/TaiXe.NoiDung" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="14dp" />
+    <TextView style="@style/TaiXe.NoiDung" android:layout_marginStart="8dp" android:text="@string/tai_xe_mui_ten_muc" android:textSize="28sp" android:textColor="@color/tai_xe_chu_phu" android:importantForAccessibility="no" />
+</LinearLayout>

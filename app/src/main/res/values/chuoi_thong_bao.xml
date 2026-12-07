@@ -1,0 +1,19 @@
+<resources>
+    <string name="tai_xe_doc_tat_ca">Đọc tất cả</string>
+    <string name="tai_xe_tb_don_moi">Đơn mới từ %1$s gần bạn</string>
+    <string name="tai_xe_tb_chuyen_ghep">Cuốc xe ghép (2 đơn) từ %1$s</string>
+    <string name="tai_xe_tb_giao_xong_mau">Đơn #FG1018 giao thành công, +15.000đ</string>
+    <string name="tai_xe_tb_khach_huy_mau">Đơn #FG1013 đã bị khách hủy</string>
+    <string name="tai_xe_tb_tiep_tuc_chuyen">Bạn có chuyến đang thực hiện. Tiếp tục giao hàng.</string>
+    <string name="tai_xe_tb_chuyen_hoan_thanh">%1$s giao thành công, +%2$s</string>
+    <string name="tai_xe_tb_vua_xong">Vừa xong</string>
+    <string name="tai_xe_tb_phut_truoc">%1$d phút trước</string>
+    <string name="tai_xe_tb_gio_truoc">%1$d giờ trước</string>
+    <string name="tai_xe_tb_trong">Chưa có thông báo</string>
+    <string name="tai_xe_tb_trong_mo_ta">Thông báo về chuyến sẽ xuất hiện tại đây.</string>
+    <string name="tai_xe_tb_de_nghi_khong_con">Đề nghị đã hết hạn hoặc không còn khả dụng</string>
+    <string name="tai_xe_tb_chuyen_khong_con">Chuyến này không còn đang hoạt động</string>
+    <string name="tai_xe_tb_quay_lai">Quay lại màn trước</string>
+    <string name="tai_xe_tb_chua_co_lich_su">Thông báo mẫu này chưa có dữ liệu lịch sử để xem.</string>
+    <string name="tai_xe_tb_huy_chua_co_chi_tiet">Thông báo hủy mẫu chưa có chi tiết lịch sử. Chuyến hiện tại không thay đổi.</string>
+</resources>

@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <!-- Preview entry point only; the release Activity remains internal. -->
+        <activity android:name=".driver.TrangChuActivity" android:exported="true" tools:replace="android:exported" />
+    </application>
+</manifest>

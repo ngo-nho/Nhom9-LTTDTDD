@@ -1,0 +1,12 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="24dp" android:orientation="vertical" android:gravity="center_horizontal" android:background="@drawable/tai_xe_nen_card">
+    <ImageView android:layout_width="80dp" android:layout_height="80dp" android:padding="24dp" android:background="@drawable/tai_xe_nen_hinh_trong" android:backgroundTint="#FFF1F2" android:src="@drawable/tai_xe_ic_dang_xuat" android:importantForAccessibility="no" />
+    <TextView style="@style/TaiXe.NoiDung" android:layout_width="match_parent" android:layout_marginTop="20dp" android:text="@string/tai_xe_xac_nhan_dang_xuat" android:textSize="24sp" android:textStyle="bold" android:gravity="center" />
+    <TextView style="@style/TaiXe.NoiDung" android:layout_width="match_parent" android:layout_marginTop="12dp" android:text="@string/tai_xe_mo_ta_dang_xuat" android:textColor="@color/tai_xe_chu_phu" android:gravity="center" />
+    <TextView style="@style/TaiXe.ChuPhu" android:layout_width="match_parent" android:layout_marginTop="10dp" android:text="@string/tai_xe_dang_xuat_la_mo_phong" android:gravity="center" />
+    <TextView android:id="@+id/thongBaoLoi" style="@style/TaiXe.ChuPhu" android:layout_width="match_parent" android:layout_marginTop="12dp" android:text="@string/tai_xe_chan_dang_xuat" android:textColor="#DC2626" android:gravity="center" android:visibility="gone" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp">
+        <com.google.android.material.button.MaterialButton android:id="@+id/oLai" style="@style/TaiXe.NutPhu" android:layout_width="0dp" android:layout_weight="1" android:layout_marginEnd="12dp" android:text="@string/tai_xe_o_lai" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/xacNhanDangXuat" style="@style/TaiXe.Nut" android:layout_width="0dp" android:layout_weight="1" android:text="@string/tai_xe_dang_xuat" app:backgroundTint="#EF4444" />
+    </LinearLayout>
+</LinearLayout>

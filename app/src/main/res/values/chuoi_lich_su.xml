@@ -1,0 +1,15 @@
+<resources>
+    <string name="tai_xe_lich_su_tat_ca">Tất cả</string>
+    <string name="tai_xe_lich_su_hoan_thanh">Hoàn thành</string>
+    <string name="tai_xe_lich_su_dang_giao">Đang giao</string>
+    <string name="tai_xe_lich_su_chua_hoan_tat">Chưa hoàn tất</string>
+    <string name="tai_xe_lich_su_so_luong">%1$d chuyến · Dữ liệu mẫu</string>
+    <string name="tai_xe_lich_su_trong">Chưa có chuyến phù hợp</string>
+    <string name="tai_xe_lich_su_trong_goi_y">Thử bộ lọc khác hoặc nhận chuyến ở Trang chủ.</string>
+    <string name="tai_xe_lich_su_da_giao">Đã giao %1$d/%2$d đơn</string>
+    <string name="tai_xe_lich_su_thu_nhap">Thu nhập đã ghi nhận: %1$s</string>
+    <string name="tai_xe_lich_su_tien_da_thu">Tiền mặt đã thu: %1$s</string>
+    <string name="tai_xe_lich_su_xem_them">Xem thêm (%1$d chuyến)</string>
+    <string name="tai_xe_lich_su_don_le">Đơn lẻ</string>
+    <string name="tai_xe_lich_su_chuyen_ghep">Chuyến ghép · 2 đơn</string>
+</resources>
