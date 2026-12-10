@@ -5,7 +5,7 @@
     <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/tai_xe_vien_xam" />
     <androidx.core.widget.NestedScrollView android:id="@+id/vungCuon" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true" android:clipToPadding="false">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
-            <TextView style="@style/TaiXe.NoiDung" android:text="@string/tai_xe_xin_chao" android:textSize="23sp" android:textStyle="bold" />
+            <TextView android:id="@+id/loiChao" style="@style/TaiXe.NoiDung" android:text="@string/tai_xe_xin_chao" android:textSize="23sp" android:textStyle="bold" />
             <TextView style="@style/TaiXe.NoiDung" android:layout_marginTop="6dp" android:text="@string/tai_xe_san_sang" android:textColor="@color/tai_xe_chu_phu" />
             <LinearLayout android:id="@+id/khungNhanDon" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="88dp" android:layout_marginTop="20dp" android:padding="16dp" android:gravity="center_vertical" android:background="@drawable/tai_xe_nen_nghi">
                 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
@@ -25,12 +25,12 @@
                 </LinearLayout>
                 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="92dp" android:padding="12dp" android:orientation="vertical" android:background="@drawable/tai_xe_nen_thong_ke_xanh">
                     <TextView style="@style/TaiXe.ChuPhu" android:text="@string/tai_xe_danh_gia" android:textSize="11sp" />
-                    <TextView style="@style/TaiXe.NoiDung" android:layout_marginTop="8dp" android:text="@string/tai_xe_so_danh_gia_mau" android:textSize="25sp" android:textStyle="bold" />
+                    <TextView android:id="@+id/danhGiaTrangChu" style="@style/TaiXe.NoiDung" android:layout_marginTop="8dp" android:text="@string/tai_xe_so_danh_gia_mau" android:textSize="25sp" android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
             <LinearLayout android:id="@+id/tieuDeDanhSach" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:gravity="center_vertical">
                 <TextView style="@style/TaiXe.NoiDung" android:layout_width="0dp" android:layout_weight="1" android:text="@string/tai_xe_chuyen_moi" android:textSize="18sp" android:textStyle="bold" />
-                <TextView style="@style/TaiXe.ChuPhu" android:text="@string/tai_xe_du_lieu_mau" android:textSize="11sp" android:textColor="@color/tai_xe_xanh" android:padding="6dp" android:background="@drawable/tai_xe_nen_nhan" />
+                <TextView android:id="@+id/nhanNguonDuLieu" style="@style/TaiXe.ChuPhu" android:text="@string/tai_xe_du_lieu_mau" android:textSize="11sp" android:textColor="@color/tai_xe_xanh" android:padding="6dp" android:background="@drawable/tai_xe_nen_nhan" />
             </LinearLayout>
             <LinearLayout android:id="@+id/danhSach" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:orientation="vertical" />
             <LinearLayout android:id="@+id/trangThaiNoiDung" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="300dp" android:gravity="center" android:orientation="vertical" android:paddingVertical="32dp">

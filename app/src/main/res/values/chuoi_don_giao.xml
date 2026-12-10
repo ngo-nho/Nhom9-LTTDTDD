@@ -13,7 +13,13 @@
     <string name="tai_xe_so_buoc_3">3</string>
     <string name="tai_xe_so_buoc_4">4</string>
     <string name="tai_xe_ban_do_mau">Bản đồ mô phỏng</string>
-    <string name="tai_xe_ve_vi_tri">Xem lại tuyến mô phỏng</string>
+    <string name="tai_xe_ban_do_osm_mac_dinh">OpenStreetMap · GPS</string>
+    <string name="tai_xe_ban_do_osm_gps">GPS thật · %1$s · ~%2$d phút</string>
+    <string name="tai_xe_ban_do_osm_cho_gps">OpenStreetMap · %1$s · ~%2$d phút</string>
+    <string name="tai_xe_khoang_cach_thuc_te">Cách quán %1$s · dự kiến %2$d phút</string>
+    <string name="tai_xe_da_dinh_vi_gps">Đã căn giữa theo vị trí GPS của bạn</string>
+    <string name="tai_xe_chua_cap_quyen_gps">Chưa cấp quyền vị trí, đang hiển thị tọa độ mặc định</string>
+    <string name="tai_xe_ve_vi_tri">Định vị vị trí hiện tại</string>
     <string name="tai_xe_vi_tri_mau">Đây là lộ trình minh họa, chưa dùng vị trí thực tế.</string>
     <string name="tai_xe_khoang_cach_quan">Cách quán 600 m · khoảng cách minh họa</string>
     <string name="tai_xe_quan_da_chuan_bi">✓ Quán đã chuẩn bị xong, hãy kiểm tra hàng</string>

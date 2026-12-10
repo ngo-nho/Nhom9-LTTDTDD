@@ -11,9 +11,11 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.lifecycle.lifecycleScope
 import com.ute.foodgo.R
 import com.ute.foodgo.databinding.ActivityTaiXeThuNhapBinding
 import com.ute.foodgo.databinding.ItemTaiXeThuNhapBinding
+import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -25,9 +27,12 @@ class ThuNhapActivity : AppCompatActivity() {
     private lateinit var giaoDien: ActivityTaiXeThuNhapBinding
     private lateinit var kho: KhoDuLieuTrangChuMau
     private var ky = KyThuNhap.HOM_NAY
+    private var cacKhoanSupabase: List<MucThuNhap>? = null
     private val tuyChon by lazy { getSharedPreferences("tai_xe_tuy_chon_giao_dien", MODE_PRIVATE) }
     private val muiGio = ZoneId.of("Asia/Ho_Chi_Minh")
     private val dinhDangGio = DateTimeFormatter.ofPattern("dd/MM · HH:mm", Locale.forLanguageTag("vi-VN")).withZone(muiGio)
+
+    private val laSupabase get() = PhienTaiXe.laCheDoSupabase(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -70,7 +75,23 @@ class ThuNhapActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        veNoiDung()
+        if (laSupabase) {
+            KhoDuLieuDriverSupabase.hoSoCache?.let { giaoDien.dauTrang.tenTaiXe.text = it.hoTen }
+            lifecycleScope.launch {
+                val taiXeId = PhienTaiXe.layTaiXeId(this@ThuNhapActivity)
+                runCatching { KhoDuLieuDriverSupabase.taiKhoanThuNhap(taiXeId) }
+                    .onSuccess {
+                        cacKhoanSupabase = it
+                        veNoiDung()
+                    }
+                    .onFailure {
+                        if (cacKhoanSupabase == null) cacKhoanSupabase = emptyList()
+                        veNoiDung()
+                    }
+            }
+        } else {
+            veNoiDung()
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -93,7 +114,7 @@ class ThuNhapActivity : AppCompatActivity() {
             KyThuNhap.THANG_NAY -> homNay.withDayOfMonth(1)
         }.atStartOfDay(muiGio).toInstant().toEpochMilli()
         val cuoiKy = homNay.plusDays(1).atStartOfDay(muiGio).toInstant().toEpochMilli()
-        val tatCa = kho.cacKhoanThuNhap
+        val tatCa = if (laSupabase) cacKhoanSupabase.orEmpty() else kho.cacKhoanThuNhap
         val trongKy = tatCa.filter { it.giaoLuc >= dauKy && it.giaoLuc < cuoiKy }
         val cacChuyen = tatCa.groupBy { it.maLuot }.values
         val hoanThanh = cacChuyen.count { cacDon -> cacDon.any { it.hoanThanhLuc >= dauKy && it.hoanThanhLuc < cuoiKy } }
