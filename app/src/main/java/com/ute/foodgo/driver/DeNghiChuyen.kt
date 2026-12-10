@@ -35,8 +35,9 @@ data class DonTrongDeNghi(
     val daThuTienMat: Boolean = false,
     val thuNhapTaiXe: Int = 15000,
     val giaoLuc: Long = 0L,
+    val giamGia: Int = 0,
 ) {
-    val canThu get() = if (daThanhToan) 0 else tienMon + phiGiao
+    val canThu get() = if (daThanhToan) 0 else (tienMon + phiGiao - giamGia).coerceAtLeast(0)
     val monAn get() = chiTietMon
 }
 

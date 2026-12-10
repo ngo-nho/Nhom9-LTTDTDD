@@ -445,7 +445,7 @@ class DonGiaoActivity : AppCompatActivity() {
             runCatching {
                 when (buoc) {
                     BuocGiaoHang.DEN_QUAN -> KhoDuLieuDriverSupabase.xacNhanDenQuan(sb) to false
-                    BuocGiaoHang.LAY_HANG -> KhoDuLieuDriverSupabase.xacNhanBatDauGiao(sb) to false
+                    BuocGiaoHang.LAY_HANG -> KhoDuLieuDriverSupabase.xacNhanBatDauGiao(sb, taiXeId) to false
                     BuocGiaoHang.GIAO_HANG -> {
                         val don = sb.deNghi.cacDon[sb.diemDangGiao]
                         KhoDuLieuDriverSupabase.xacNhanGiaoDon(taiXeId, sb, don, don.daThuTienMat)

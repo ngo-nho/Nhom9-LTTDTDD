@@ -22,7 +22,7 @@ private data class TaiKhoanRow(
     val id: String,
     @SerialName("ho_ten") val hoTen: String = "Tài xế",
     @SerialName("so_dien_thoai") val soDienThoai: String = "",
-    val email: String = "",
+    val email: String? = null,
     @SerialName("dang_truc_tuyen") val dangTrucTuyen: Boolean = false,
     @SerialName("danh_gia") val danhGia: Double = 4.9,
     @SerialName("da_xac_minh") val daXacMinh: Boolean = true,
@@ -72,7 +72,9 @@ private data class DonHangRow(
     @SerialName("kinh_do_giao") val kinhDoGiao: Double = 108.2188,
     @SerialName("tien_mon") val tienMon: Int = 0,
     @SerialName("phi_giao") val phiGiao: Int = 15000,
+    @SerialName("giam_gia") val giamGia: Int = 0,
     @SerialName("thu_nhap_tai_xe") val thuNhapTaiXe: Int = 15000,
+    @SerialName("phuong_thuc_giao") val phuongThucGiao: String = "HOA_TOC",
     @SerialName("da_thanh_toan") val daThanhToan: Boolean = false,
     @SerialName("da_thu_tien_mat") val daThuTienMat: Boolean = false,
     @SerialName("khong_lay_nhua") val khongLayNhua: Boolean = false,
@@ -188,7 +190,7 @@ object KhoDuLieuDriverSupabase {
             id = row.id,
             hoTen = row.hoTen,
             soDienThoai = row.soDienThoai,
-            email = row.email,
+            email = row.email.orEmpty(),
             danhGia = row.danhGia,
             daXacMinh = row.daXacMinh,
             dangTrucTuyen = row.dangTrucTuyen,
@@ -201,8 +203,12 @@ object KhoDuLieuDriverSupabase {
     }
 
     suspend fun capNhatTrucTuyen(taiXeId: String, trucTuyen: Boolean) = withContext(Dispatchers.IO) {
+        val trangThaiMoi = if (chuyenHienTaiCache != null) {
+            if (chuyenHienTaiCache?.buocGiao == BuocGiaoHang.GIAO_HANG) "DANG_GIAO" else "DANG_LAY_HANG"
+        } else if (trucTuyen) "ONLINE" else "OFFLINE"
         postgrest["tai_khoan"].update({
             set("dang_truc_tuyen", trucTuyen)
+            set("trang_thai_hoat_dong", trangThaiMoi)
         }) {
             filter { eq("id", taiXeId) }
         }
@@ -266,15 +272,31 @@ object KhoDuLieuDriverSupabase {
         val bayGio = System.currentTimeMillis()
         val ketQua = mutableListOf<DeNghiChuyen>()
 
-        // Gom nhom theo quan: neu cung 1 quan co >= 2 don CHO_TAI_XE, tu dong tao de nghi chuyen ghep (2 don)
+        // Gom nhom theo quan:
+        // - Don HOA_TOC luon giu la don le 1 don (giao thang)
+        // - Don TIET_KIEM_GHEP cung 1 quan tu dong gom thanh chuyen ghep 2 don
         val theoQuan = donCho.groupBy { it.quanId }
         theoQuan.forEach { (quanId, cacDonQuan) ->
             val quan = quanTheoId[quanId] ?: QuanAnRow(id = quanId, tenQuan = "Quán FoodGo")
-            val uuTienTruoc = cacDonQuan.sortedByDescending { it.taiXeId == taiXeId }
+            val donHoaToc = cacDonQuan.filter { it.phuongThucGiao == "HOA_TOC" }
+                .sortedByDescending { it.taiXeId == taiXeId }
+            val donTietKiem = cacDonQuan.filter { it.phuongThucGiao != "HOA_TOC" }
+                .sortedByDescending { it.taiXeId == taiXeId }
+
+            donHoaToc.forEach { don ->
+                val ma = "don_${don.id}"
+                if (ma !in deNghiDaBoQua) {
+                    val han = hanDeNghi.getOrPut(ma) { bayGio + 90_000L }
+                    if (han > bayGio) {
+                        ketQua += taoDeNghiTuRows(ma, false, han, quan, listOf(don), taiXeId, viTriTaiXe)
+                    }
+                }
+            }
+
             var i = 0
-            while (i < uuTienTruoc.size) {
-                if (i + 1 < uuTienTruoc.size) {
-                    val nhom2 = listOf(uuTienTruoc[i], uuTienTruoc[i + 1])
+            while (i < donTietKiem.size) {
+                if (i + 1 < donTietKiem.size) {
+                    val nhom2 = listOf(donTietKiem[i], donTietKiem[i + 1])
                     val ma = "ghep_${nhom2.joinToString("_") { it.id }}"
                     if (ma !in deNghiDaBoQua) {
                         val han = hanDeNghi.getOrPut(ma) { bayGio + 120_000L }
@@ -284,7 +306,7 @@ object KhoDuLieuDriverSupabase {
                     }
                     i += 2
                 } else {
-                    val don = uuTienTruoc[i]
+                    val don = donTietKiem[i]
                     val ma = "don_${don.id}"
                     if (ma !in deNghiDaBoQua) {
                         val han = hanDeNghi.getOrPut(ma) { bayGio + 90_000L }
@@ -456,7 +478,7 @@ object KhoDuLieuDriverSupabase {
         }
     }
 
-    suspend fun xacNhanBatDauGiao(chuyen: ChuyenDangChay): ChuyenDangChay = withContext(Dispatchers.IO) {
+    suspend fun xacNhanBatDauGiao(chuyen: ChuyenDangChay, taiXeId: String): ChuyenDangChay = withContext(Dispatchers.IO) {
         val bayGio = Instant.now().toString()
         postgrest["chuyen_giao"].update({
             set("buoc_giao", BuocGiaoHang.GIAO_HANG.name)
@@ -470,6 +492,11 @@ object KhoDuLieuDriverSupabase {
             set("cap_nhat_luc", bayGio)
         }) {
             filter { eq("chuyen_giao_id", chuyen.maLuot) }
+        }
+        postgrest["tai_khoan"].update({
+            set("trang_thai_hoat_dong", "DANG_GIAO")
+        }) {
+            filter { eq("id", taiXeId) }
         }
         taiChuyenTheoMa(chuyen.maLuot)?.also { chuyenHienTaiCache = it } ?: chuyen.copy(buocGiao = BuocGiaoHang.GIAO_HANG)
     }
@@ -585,7 +612,7 @@ object KhoDuLieuDriverSupabase {
                 soDonTrongChuyen = if (chuyen?.laChuyenGhep == true) 2 else 1,
                 giaoLuc = giaoLuc,
                 thuNhap = don.thuNhapTaiXe,
-                tienThuHo = if (!don.daThanhToan && don.daThuTienMat) don.tienMon + don.phiGiao else 0,
+                tienThuHo = if (!don.daThanhToan && don.daThuTienMat) (don.tienMon + don.phiGiao - don.giamGia).coerceAtLeast(0) else 0,
                 hoanThanhLuc = hoanThanhLuc,
             )
         }
@@ -623,7 +650,7 @@ object KhoDuLieuDriverSupabase {
             ).firstOrNull() ?: System.currentTimeMillis()
             val thuNhap = donCuaChuyen.filter { it.trangThai == "HOAN_THANH" }.sumOf { it.thuNhapTaiXe }
             val tienThuHo = donCuaChuyen.sumOf {
-                if (!it.daThanhToan && it.daThuTienMat) it.tienMon + it.phiGiao else 0
+                if (!it.daThanhToan && it.daThuTienMat) (it.tienMon + it.phiGiao - it.giamGia).coerceAtLeast(0) else 0
             }
             ChuyenLichSu(
                 maLuot = chuyen.id,
@@ -755,6 +782,7 @@ object KhoDuLieuDriverSupabase {
         daThuTienMat = daThuTienMat,
         thuNhapTaiXe = thuNhapOverride ?: thuNhapTaiXe,
         giaoLuc = parseIsoMillis(giaoLuc),
+        giamGia = giamGia,
     )
 
     private fun laNgay(luc: Long, ngay: LocalDate): Boolean =
