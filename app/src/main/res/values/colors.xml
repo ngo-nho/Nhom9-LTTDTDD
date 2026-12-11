@@ -2,4 +2,8 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="xanh_foodgo">#16A34A</color>
+    <color name="green_foodgo">#16A34A</color>
+    <color name="red_foodgo">#EF4444</color>
+    <color name="gray_foodgo">#BFC7C5</color>
 </resources>
