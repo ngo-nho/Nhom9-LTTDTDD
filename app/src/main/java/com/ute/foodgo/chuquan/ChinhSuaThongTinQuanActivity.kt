@@ -13,6 +13,10 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import com.ute.foodgo.common.PhienDangNhap
+import com.ute.foodgo.data.repository.QuanAnRepository
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import com.ute.foodgo.databinding.ActivityChinhSuaThongTinQuanBinding
@@ -24,6 +28,7 @@ class ChinhSuaThongTinQuanActivity : AppCompatActivity() {
     private val preferences by lazy {
         getSharedPreferences("FoodGo_Quan", MODE_PRIVATE)
     }
+    private var quanId: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,29 +50,29 @@ class ChinhSuaThongTinQuanActivity : AppCompatActivity() {
     }
 
     private fun hienThiThongTin() {
-        binding.edtTenQuan.setText(
-            preferences.getString("tenQuan", "Quán Ăn Ngon")
-        )
-
-        binding.edtSoDienThoai.setText(
-            preferences.getString("soDienThoai", "0901 234 567")
-        )
-
-        binding.edtDiaChi.setText(
-            preferences.getString("diaChi", "25 Lê Duẩn, Hải Châu, Đà Nẵng")
-        )
-
-        binding.edtGioMo.setText(
-            preferences.getString("gioMo", "07:00")
-        )
-
-        binding.edtGioDong.setText(
-            preferences.getString("gioDong", "22:00")
-        )
-
-        binding.edtPhiGiaoHang.setText(
-            preferences.getString("phiGiaoHang", "15.000")
-        )
+        quanId = preferences.getString("quan_dang_chon", "") ?: ""
+        val taiKhoan = PhienDangNhap.layTaiKhoanHienTai(this)
+        if (taiKhoan == null || quanId.isBlank()) {
+            thongBao("Không tìm thấy quán đang chọn")
+            finish()
+            return
+        }
+        lifecycleScope.launch {
+            try {
+                val quan = QuanAnRepository.getById(quanId)
+                    ?: error("Quán ăn không tồn tại")
+                check(quan.chuQuanId == taiKhoan.id) { "Bạn không có quyền chỉnh sửa quán này" }
+                binding.edtTenQuan.setText(quan.tenQuan)
+                binding.edtSoDienThoai.setText(quan.soDienThoai)
+                binding.edtDiaChi.setText(quan.diaChi)
+                binding.edtGioMo.setText(quan.gioMo)
+                binding.edtGioDong.setText(quan.gioDong)
+                binding.edtPhiGiaoHang.setText(quan.phiGiaoHang.toString())
+            } catch (e: Exception) {
+                thongBao("Không thể tải thông tin quán: ${e.message}")
+                finish()
+            }
+        }
     }
 
     private fun xuLySuKien() {
@@ -90,31 +95,49 @@ class ChinhSuaThongTinQuanActivity : AppCompatActivity() {
         val diaChi = binding.edtDiaChi.text.toString().trim()
         val gioMo = binding.edtGioMo.text.toString().trim()
         val gioDong = binding.edtGioDong.text.toString().trim()
-        val phiGiaoHang = binding.edtPhiGiaoHang.text.toString().trim()
-
-        if (
-            tenQuan.isEmpty() ||
-            soDienThoai.isEmpty() ||
-            diaChi.isEmpty() ||
-            gioMo.isEmpty() ||
-            gioDong.isEmpty() ||
-            phiGiaoHang.isEmpty()
-        ) {
-            thongBao("Vui lòng nhập đầy đủ thông tin")
+        val phi = binding.edtPhiGiaoHang.text.toString().filter { it.isDigit() }.toIntOrNull()
+        if (tenQuan.isBlank() || soDienThoai.isBlank() || diaChi.isBlank() || gioMo.isBlank() || gioDong.isBlank() || phi == null) {
+            thongBao("Vui lòng nhập đầy đủ thông tin hợp lệ")
             return
         }
-
-        preferences.edit()
-            .putString("tenQuan", tenQuan)
-            .putString("soDienThoai", soDienThoai)
-            .putString("diaChi", diaChi)
-            .putString("gioMo", gioMo)
-            .putString("gioDong", gioDong)
-            .putString("phiGiaoHang", phiGiaoHang)
-            .apply()
-
-        thongBao("Cập nhật thông tin quán thành công")
-        finish()
+        if (!soDienThoai.matches(Regex("^[0-9+ .-]{9,15}$"))) {
+            binding.edtSoDienThoai.error = "Số điện thoại không hợp lệ"
+            return
+        }
+        if (!gioMo.matches(Regex("^([01]?[0-9]|2[0-3]):[0-5][0-9]$")) ||
+            !gioDong.matches(Regex("^([01]?[0-9]|2[0-3]):[0-5][0-9]$"))) {
+            thongBao("Giờ mở và giờ đóng phải theo định dạng HH:mm")
+            return
+        }
+        if (phi < 0) {
+            binding.edtPhiGiaoHang.error = "Phí giao hàng không hợp lệ"
+            return
+        }
+        binding.btnLuuThayDoi.isEnabled = false
+        lifecycleScope.launch {
+            try {
+                val taiKhoan = PhienDangNhap.layTaiKhoanHienTai(this@ChinhSuaThongTinQuanActivity)
+                    ?: error("Phiên đăng nhập đã hết hạn")
+                val quan = QuanAnRepository.getById(quanId)
+                    ?: error("Không tìm thấy quán")
+                check(quan.chuQuanId == taiKhoan.id) { "Bạn không có quyền chỉnh sửa quán này" }
+                QuanAnRepository.updateForChuQuan(quan.copy(
+                    tenQuan = tenQuan,
+                    soDienThoai = soDienThoai,
+                    diaChi = diaChi,
+                    gioMo = gioMo,
+                    gioDong = gioDong,
+                    phiGiaoHang = phi
+                ), taiKhoan.id)
+                thongBao("Cập nhật thông tin quán thành công")
+                setResult(RESULT_OK)
+                finish()
+            } catch (e: Exception) {
+                thongBao("Lưu thông tin thất bại: ${e.message}")
+            } finally {
+                binding.btnLuuThayDoi.isEnabled = true
+            }
+        }
     }
 
     private fun hienThiXacNhanThoat() {

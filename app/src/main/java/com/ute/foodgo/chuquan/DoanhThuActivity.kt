@@ -9,6 +9,8 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import com.ute.foodgo.databinding.ActivityDoanhThuBinding
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
@@ -140,7 +142,9 @@ class DoanhThuActivity : AppCompatActivity() {
     }
 
     private fun hienThiDoanhThu() {
-        val danhSach = DonHangRepository.layDanhSach(this)
+        lifecycleScope.launch {
+            try {
+                val danhSach = DonHangRepository.layDanhSach(this@DoanhThuActivity)
 
         val (batDau, ketThuc) = layKhoangThoiGian()
 
@@ -174,6 +178,17 @@ class DoanhThuActivity : AppCompatActivity() {
 
         hienThiBieuDo(danhSach)
         hienThiDanhSachDon(donHoanThanh)
+            } catch (e: Exception) {
+                binding.tvTongDoanhThu.text = "--"
+                binding.tvSoDonHoanThanh.text = "Không tải được dữ liệu"
+                binding.tvSoDonHuy.text = ""
+                android.widget.Toast.makeText(
+                    this@DoanhThuActivity,
+                    "Không thể tải doanh thu: ${e.message}",
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+            }
+        }
     }
 
     private fun hienThiBieuDo(danhSach: List<DonHang>) {

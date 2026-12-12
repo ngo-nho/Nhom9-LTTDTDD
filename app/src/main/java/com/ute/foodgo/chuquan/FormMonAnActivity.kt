@@ -7,6 +7,8 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import android.content.Intent
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import com.ute.foodgo.databinding.ActivityFormMonAnBinding
 
 class FormMonAnActivity : AppCompatActivity() {
@@ -15,6 +17,7 @@ class FormMonAnActivity : AppCompatActivity() {
 
     private var maMon: String? = null
     private var anhUri: String = ""
+    private var monCu: MonAn? = null
 
     private val danhSachDanhMuc = listOf(
         "Cơm", "Bún", "Phở", "Pizza", "Đồ uống"
@@ -68,33 +71,33 @@ class FormMonAnActivity : AppCompatActivity() {
             binding.btnLuuMon.text = "Thêm món"
             return
         }
-
-        val mon = MonAnRepository.layDanhSach(this)
-            .find { it.maMon == maMon } ?: run {
-            finish()
-            return
-        }
-
-        binding.tvTieuDe.text = "Sửa thông tin món"
-        binding.btnLuuMon.text = "Lưu thay đổi"
-
-        binding.edtTenMon.setText(mon.tenMon)
-        binding.edtGiaMon.setText(mon.gia.toString())
-        binding.edtMoTa.setText(mon.moTa)
-        binding.swConMon.isChecked = mon.conMon
-        binding.tvMoTaTrangThai.text =
-            if (mon.conMon) "Cho phép khách đặt món"
-            else "Tạm ngừng phục vụ món"
-
-        anhUri = mon.anhUri
-
-        if (anhUri.isNotEmpty()) {
-            binding.imgAnhMon.setImageURI(Uri.parse(anhUri))
-        }
-
-        val viTri = danhSachDanhMuc.indexOf(mon.danhMuc)
-        if (viTri >= 0) {
-            binding.spDanhMuc.setSelection(viTri)
+        binding.btnLuuMon.isEnabled = false
+        lifecycleScope.launch {
+            try {
+                monCu = MonAnRepository.layDanhSach(this@FormMonAnActivity)
+                    .firstOrNull { it.maMon == maMon }
+                val mon = monCu ?: run {
+                    thongBao("Không tìm thấy món ăn trong quán đang chọn")
+                    finish()
+                    return@launch
+                }
+                binding.tvTieuDe.text = "Sửa thông tin món"
+                binding.btnLuuMon.text = "Lưu thay đổi"
+                binding.edtTenMon.setText(mon.tenMon)
+                binding.edtGiaMon.setText(mon.gia.toString())
+                binding.edtMoTa.setText(mon.moTa)
+                binding.swConMon.isChecked = mon.conMon
+                binding.tvMoTaTrangThai.text = if (mon.conMon) "Cho phép khách đặt món" else "Tạm ngừng phục vụ món"
+                anhUri = mon.anhUri
+                if (anhUri.isNotEmpty()) binding.imgAnhMon.setImageURI(Uri.parse(anhUri))
+                val viTri = danhSachDanhMuc.indexOf(mon.danhMuc)
+                if (viTri >= 0) binding.spDanhMuc.setSelection(viTri)
+            } catch (e: Exception) {
+                thongBao("Không thể tải thông tin món: ${e.message}")
+                finish()
+            } finally {
+                binding.btnLuuMon.isEnabled = true
+            }
         }
     }
 
@@ -122,65 +125,47 @@ class FormMonAnActivity : AppCompatActivity() {
         val tenMon = binding.edtTenMon.text.toString().trim()
         val giaText = binding.edtGiaMon.text.toString().trim()
         val moTa = binding.edtMoTa.text.toString().trim()
-
         if (tenMon.isEmpty()) {
             binding.edtTenMon.error = "Vui lòng nhập tên món"
             binding.edtTenMon.requestFocus()
             return
         }
-
-        val gia = giaText.toLongOrNull()
-
-        if (gia == null || gia <= 0L) {
-            binding.edtGiaMon.error = "Giá món phải lớn hơn 0"
+        val gia = giaText.filter { it.isDigit() }.toLongOrNull()
+        if (gia == null || gia <= 0L || gia > Int.MAX_VALUE) {
+            binding.edtGiaMon.error = "Giá món phải lớn hơn 0 và không vượt giới hạn"
             binding.edtGiaMon.requestFocus()
             return
         }
-
         val danhMuc = binding.spDanhMuc.selectedItem.toString()
-
-        if (maMon == null) {
-            val monMoi = MonAn(
-                maMon = "MA${System.currentTimeMillis()}",
-                tenMon = tenMon,
-                gia = gia,
-                danhMuc = danhMuc,
-                moTa = moTa,
-                anhUri = anhUri,
-                conMon = binding.swConMon.isChecked
-            )
-
-            val thanhCong = MonAnRepository.themMon(this, monMoi)
-
-            if (!thanhCong) {
-                thongBao("Không thể thêm món ăn")
-                return
+        val monMoi = MonAn(
+            maMon = maMon ?: "",
+            tenMon = tenMon,
+            gia = gia,
+            danhMuc = danhMuc,
+            moTa = moTa,
+            anhUri = anhUri,
+            conMon = binding.swConMon.isChecked
+        )
+        binding.btnLuuMon.isEnabled = false
+        lifecycleScope.launch {
+            try {
+                if (maMon == null) {
+                    MonAnRepository.themMon(this@FormMonAnActivity, monMoi)
+                    thongBao("Thêm món thành công")
+                } else {
+                    check(MonAnRepository.capNhatMon(this@FormMonAnActivity, monMoi)) {
+                        "Không tìm thấy món cần cập nhật"
+                    }
+                    thongBao("Cập nhật món thành công")
+                }
+                setResult(RESULT_OK)
+                finish()
+            } catch (e: Exception) {
+                thongBao("Lưu món thất bại: ${e.message ?: "Lỗi kết nối"}")
+            } finally {
+                binding.btnLuuMon.isEnabled = true
             }
-
-            thongBao("Thêm món thành công")
-        } else {
-            val monCu = MonAnRepository.layDanhSach(this)
-                .find { it.maMon == maMon } ?: return
-
-            val monMoi = monCu.copy(
-                tenMon = tenMon,
-                gia = gia,
-                danhMuc = danhMuc,
-                moTa = moTa,
-                anhUri = anhUri,
-                conMon = binding.swConMon.isChecked
-            )
-
-            if (!MonAnRepository.capNhatMon(this, monMoi)) {
-                thongBao("Không thể cập nhật món")
-                return
-            }
-
-            thongBao("Cập nhật món thành công")
         }
-
-        setResult(RESULT_OK)
-        finish()
     }
 
     private fun thongBao(noiDung: String) {

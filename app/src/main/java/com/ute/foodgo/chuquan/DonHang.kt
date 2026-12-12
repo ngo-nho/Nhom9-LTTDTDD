@@ -17,10 +17,13 @@ data class DonHang(
     val thoiGian: String,
     var trangThai: String,
     var lyDoTuChoi: String = "",
-    val ngayDat: Long = System.currentTimeMillis()
+    val ngayDat: Long = 0L,
+    val phiGiao: Long = 0L,
+    val giamGia: Long = 0L,
+    val tienMon: Long? = null
 ) {
     val tongTien: Long
-        get() = danhSachMon.sumOf { it.soLuong * it.donGia }
+        get() = ((tienMon ?: danhSachMon.sumOf { it.soLuong * it.donGia }) + phiGiao - giamGia).coerceAtLeast(0L)
 
     companion object {
         const val CHO_XAC_NHAN = "Chờ xác nhận"

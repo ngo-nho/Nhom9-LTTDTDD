@@ -12,6 +12,8 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ute.foodgo.R
 import com.ute.foodgo.databinding.ActivityDanhSachMonAnBinding
@@ -88,8 +90,16 @@ class DanhSachMonAnActivity : AppCompatActivity() {
     }
 
     private fun taiDanhSachMon() {
-        danhSachMon = MonAnRepository.layDanhSach(this)
-        capNhatDanhSachMon()
+        lifecycleScope.launch {
+            try {
+                danhSachMon = MonAnRepository.layDanhSach(this@DanhSachMonAnActivity)
+                capNhatDanhSachMon()
+            } catch (e: Exception) {
+                thongBao("Không thể tải món ăn: ${e.message ?: "Lỗi kết nối"}")
+                danhSachMon.clear()
+                capNhatDanhSachMon()
+            }
+        }
     }
 
     private fun xuLyTimKiem() {
@@ -173,9 +183,15 @@ class DanhSachMonAnActivity : AppCompatActivity() {
                 ignoreCase = true
             )
 
-            val dungDanhMuc =
-                danhMucDangChon == "Tất cả" ||
-                        mon.danhMuc == danhMucDangChon
+            val dungDanhMuc = when (danhMucDangChon) {
+                "Tất cả" -> true
+                "Cơm" -> mon.danhMuc == "Cơm" || mon.tenMon.contains("Cơm", true)
+                "Bún" -> mon.danhMuc == "Bún" || mon.tenMon.contains("Bún", true)
+                "Phở" -> mon.danhMuc == "Phở" || mon.tenMon.contains("Phở", true)
+                "Pizza" -> mon.danhMuc == "Pizza" || mon.tenMon.contains("Pizza", true)
+                "Đồ uống" -> mon.danhMuc == "Đồ uống" || listOf("trà", "nước", "cà phê", "sinh tố").any { mon.tenMon.contains(it, true) }
+                else -> mon.danhMuc == danhMucDangChon
+            }
 
             dungTuKhoa && dungDanhMuc
         }
@@ -226,39 +242,7 @@ class DanhSachMonAnActivity : AppCompatActivity() {
             )
 
             swConMon.setOnCheckedChangeListener { _, checked ->
-                val thanhCong = MonAnRepository.capNhatTrangThai(
-                    this@DanhSachMonAnActivity,
-                    mon.maMon,
-                    checked
-                )
-
-                if (thanhCong) {
-                    mon.conMon = checked
-
-                    tvTrangThai.text =
-                        if (checked) "Còn món" else "Hết món"
-
-                    tvTrangThai.setTextColor(
-                        getColor(
-                            if (checked) {
-                                R.color.green_foodgo
-                            } else {
-                                R.color.gray_foodgo
-                            }
-                        )
-                    )
-
-                    thongBao(
-                        if (checked) {
-                            "Đã mở bán món ăn"
-                        } else {
-                            "Đã chuyển món sang hết món"
-                        }
-                    )
-                } else {
-                    swConMon.isChecked = !checked
-                    thongBao("Không thể cập nhật trạng thái món ăn")
-                }
+                capNhatTrangThaiMon(mon, checked, swConMon, tvTrangThai)
             }
 
             btnSua.setOnClickListener {
@@ -271,6 +255,32 @@ class DanhSachMonAnActivity : AppCompatActivity() {
         }
 
         binding.layoutDanhSachMon.addView(itemBinding.root)
+    }
+
+    private fun capNhatTrangThaiMon(
+        mon: MonAn,
+        checked: Boolean,
+        switch: android.widget.CompoundButton,
+        label: TextView
+    ) {
+        switch.isEnabled = false
+        lifecycleScope.launch {
+            try {
+                MonAnRepository.capNhatTrangThai(this@DanhSachMonAnActivity, mon.maMon, checked)
+                mon.conMon = checked
+                label.text = if (checked) "Còn món" else "Hết món"
+                label.setTextColor(getColor(if (checked) R.color.green_foodgo else R.color.gray_foodgo))
+            } catch (e: Exception) {
+                switch.setOnCheckedChangeListener(null)
+                switch.isChecked = !checked
+                switch.setOnCheckedChangeListener { _, value ->
+                    capNhatTrangThaiMon(mon, value, switch, label)
+                }
+                thongBao("Không thể cập nhật trạng thái: ${e.message}")
+            } finally {
+                switch.isEnabled = true
+            }
+        }
     }
 
     private fun hienThiAnhMacDinh(
@@ -308,23 +318,19 @@ class DanhSachMonAnActivity : AppCompatActivity() {
 
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setOnClickListener {
-                    val thanhCong = MonAnRepository.xoaMon(
-                        this,
-                        mon.maMon
-                    )
-
-                    if (thanhCong) {
-                        danhSachMon.removeAll {
-                            it.maMon == mon.maMon
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                    lifecycleScope.launch {
+                        try {
+                            MonAnRepository.xoaMon(this@DanhSachMonAnActivity, mon.maMon)
+                            danhSachMon.removeAll { it.maMon == mon.maMon }
+                            capNhatDanhSachMon()
+                            thongBao("Đã xóa món ăn")
+                            dialog.dismiss()
+                        } catch (e: Exception) {
+                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                            thongBao("Không thể xóa món: ${e.message}")
                         }
-
-                        capNhatDanhSachMon()
-                        thongBao("Đã xóa món ăn")
-                    } else {
-                        thongBao("Không thể xóa món ăn")
                     }
-
-                    dialog.dismiss()
                 }
         }
 
@@ -356,9 +362,6 @@ class DanhSachMonAnActivity : AppCompatActivity() {
             // Đang ở màn hình Món ăn
         }
 
-        binding.navTaiKhoan.setOnClickListener {
-            thongBao("Chức năng tài khoản sẽ triển khai sau")
-        }
         binding.navTaiKhoan.setOnClickListener {
             startActivity(Intent(this, TaiKhoanChuQuanActivity::class.java))
             finish()

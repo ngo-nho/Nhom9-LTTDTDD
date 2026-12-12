@@ -46,13 +46,8 @@ class ChiTietDonHangActivity : AppCompatActivity() {
 
         donGia = intent.getLongArrayExtra("donGia") ?: longArrayOf()
 
-        // Đọc trạng thái mới nhất từ Repository
-        donHangHienTai = DonHangRepository
-            .layDanhSach(this)
-            .find { it.maDon == maDon }
-
-        trangThai = donHangHienTai?.trangThai
-            ?: DonHang.CHO_XAC_NHAN
+        // Danh sách và chi tiết đã được tải từ Supabase ở màn hình trước.
+        trangThai = intent.getStringExtra("trangThai") ?: DonHang.CHO_XAC_NHAN
 
         hienThiGiaoDien()
     }
@@ -89,7 +84,7 @@ class ChiTietDonHangActivity : AppCompatActivity() {
         }
 
         thongTinQuan.addView(
-            taoText("Quán Ăn Ngon", 14, true, "#111827")
+            taoText(intent.getStringExtra("tenQuan") ?: "Quán của bạn", 14, true, "#111827")
         )
 
         thongTinQuan.addView(
@@ -292,6 +287,8 @@ class ChiTietDonHangActivity : AppCompatActivity() {
 
             theMon.addView(dongMon)
         }
+
+        tongTien = intent.getLongExtra("tongTien", tongTien)
 
         val ghiChu = intent.getStringExtra("ghiChu") ?: ""
 

@@ -1,316 +1,122 @@
-
 package com.ute.foodgo.chuquan
 
 import android.content.Context
-import org.json.JSONArray
-import org.json.JSONObject
+import com.ute.foodgo.common.PhienDangNhap
+import com.ute.foodgo.data.repository.ChiTietDonHangRepository
+import com.ute.foodgo.data.repository.DonHangRepository as DonHangSupabaseRepository
+import com.ute.foodgo.data.repository.QuanAnRepository
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
+/** Adapter cho giao diện chủ quán; không sinh dữ liệu mẫu và không lưu đơn hàng local. */
 object DonHangRepository {
 
-    private const val TEN_PREF = "foodgo_don_hang"
-    private const val KHOA_DANH_SACH = "danh_sach"
-
-    fun layDanhSach(context: Context): MutableList<DonHang> {
-        val prefs = context.getSharedPreferences(
-            TEN_PREF,
-            Context.MODE_PRIVATE
-        )
-
-        val json = prefs.getString(KHOA_DANH_SACH, null)
-
-        // Chưa có dữ liệu thì khởi tạo dữ liệu mẫu
-        if (json.isNullOrEmpty()) {
-            val duLieuMau = taoDuLieuMau()
-            luuDanhSach(context, duLieuMau)
-            return duLieuMau
+    private suspend fun quanDangChonId(context: Context): String {
+        val taiKhoan = PhienDangNhap.layTaiKhoanHienTai(context)
+            ?: error("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.")
+        check(taiKhoan.vaiTro == "CHU_QUAN") { "Tài khoản không có quyền chủ quán." }
+        val quanId = context.getSharedPreferences("FoodGo_Quan", Context.MODE_PRIVATE)
+            .getString("quan_dang_chon", null)
+            ?: error("Vui lòng chọn quán trước khi xem đơn hàng.")
+        check(QuanAnRepository.getByChuQuanId(taiKhoan.id).any { it.id == quanId }) {
+            "Quán đang chọn không thuộc tài khoản hiện tại."
         }
-
-        val danhSach = try {
-            val mang = JSONArray(json)
-
-            MutableList(mang.length()) { i ->
-                val item = mang.getJSONObject(i)
-                val mangMon = item.getJSONArray("danhSachMon")
-
-                val mon = MutableList(mangMon.length()) { j ->
-                    val m = mangMon.getJSONObject(j)
-
-                    MonDat(
-                        tenMon = m.getString("tenMon"),
-                        soLuong = m.getInt("soLuong"),
-                        donGia = m.getLong("donGia")
-                    )
-                }
-
-                DonHang(
-                    maDon = item.getString("maDon"),
-                    tenKhach = item.getString("tenKhach"),
-                    soDienThoai = item.getString("soDienThoai"),
-                    diaChi = item.getString("diaChi"),
-                    danhSachMon = mon,
-                    ghiChu = item.optString("ghiChu"),
-                    phuongThuc = item.optString("phuongThuc"),
-                    thoiGian = item.optString("thoiGian"),
-                    trangThai = item.getString("trangThai"),
-                    lyDoTuChoi = item.optString("lyDoTuChoi"),
-                    ngayDat = item.optLong(
-                        "ngayDat",
-                        System.currentTimeMillis()
-                    )
-                )
-            }
-        } catch (e: Exception) {
-            val duLieuMau = taoDuLieuMau()
-            luuDanhSach(context, duLieuMau)
-            return duLieuMau
-        }
-
-        // Bổ sung các đơn hoàn thành còn thiếu
-        val donHoanThanhMau = taoDuLieuMau().filter {
-            it.trangThai == DonHang.HOAN_THANH
-        }
-
-        donHoanThanhMau.forEach { donMau ->
-            if (danhSach.none { it.maDon == donMau.maDon }) {
-                danhSach.add(donMau)
-            }
-        }
-
-        luuDanhSach(context, danhSach)
-
-        return danhSach
+        return quanId
     }
 
-    fun luuDanhSach(
-        context: Context,
-        danhSach: List<DonHang>
-    ) {
-        val mang = JSONArray()
-
-        danhSach.forEach { don ->
-            val mangMon = JSONArray()
-
-            don.danhSachMon.forEach { mon ->
-                mangMon.put(
-                    JSONObject().apply {
-                        put("tenMon", mon.tenMon)
-                        put("soLuong", mon.soLuong)
-                        put("donGia", mon.donGia)
+    suspend fun layDanhSach(context: Context): MutableList<DonHang> {
+        val quanId = quanDangChonId(context)
+        val donDb = DonHangSupabaseRepository.getByQuanId(quanId)
+        return donDb.map { don ->
+            val chiTiet = ChiTietDonHangRepository.getByDonHangId(don.id)
+            val thoiDiem = when (don.trangThai) {
+                "HOAN_THANH" -> parseTimestamp(don.giaoLuc) ?: parseTimestamp(don.taoLuc)
+                "DA_HUY" -> parseTimestamp(don.capNhatLuc) ?: parseTimestamp(don.taoLuc)
+                else -> parseTimestamp(don.taoLuc)
+            }
+            DonHang(
+                maDon = don.id,
+                tenKhach = don.tenKhach,
+                soDienThoai = don.soDienThoaiKhach,
+                diaChi = don.diaChiGiao,
+                danhSachMon = chiTiet.map {
+                    MonDat(it.tenMon, it.soLuong, it.donGia.toLong())
+                },
+                ghiChu = buildString {
+                    if (don.ghiChu.isNotBlank()) append(don.ghiChu)
+                    val ghiChuMon = chiTiet.filter { it.ghiChu.isNotBlank() }
+                    if (ghiChuMon.isNotEmpty()) {
+                        if (isNotEmpty()) append("\n")
+                        append(ghiChuMon.joinToString("; ") { "${it.tenMon}: ${it.ghiChu}" })
                     }
-                )
+                },
+                phuongThuc = when (don.phuongThucThanhToan) {
+                    "CHUYEN_KHOAN" -> "Chuyển khoản"
+                    "VI_DIEN_TU" -> "Ví điện tử"
+                    else -> "Tiền mặt"
+                },
+                thoiGian = thoiDiem?.let {
+                    DateTimeFormatter.ofPattern("HH:mm", Locale("vi", "VN"))
+                        .withZone(java.time.ZoneId.systemDefault()).format(it)
+                } ?: "",
+                trangThai = don.trangThai.toTrangThaiUi(),
+                lyDoTuChoi = don.lyDoHuy,
+                ngayDat = thoiDiem?.toEpochMilli() ?: 0L,
+                phiGiao = don.phiGiao.toLong(),
+                giamGia = don.giamGia.toLong(),
+                tienMon = don.tienMon.toLong()
+            )
+        }.sortedByDescending { it.ngayDat }.toMutableList()
+    }
+
+    suspend fun capNhatTrangThai(context: Context, maDon: String, trangThaiMoi: String): Boolean {
+        val quanId = quanDangChonId(context)
+        val don = DonHangSupabaseRepository.getById(maDon) ?: return false
+        check(don.quanId == quanId) { "Đơn hàng không thuộc quán đang chọn." }
+        val trangThaiDb = when (trangThaiMoi) {
+            DonHang.CHO_XAC_NHAN -> error("Không thể chuyển đơn về trạng thái chờ xác nhận")
+            DonHang.DANG_CHUAN_BI -> {
+                check(don.trangThai == "CHO_XAC_NHAN") { "Chỉ nhận đơn đang chờ xác nhận." }
+                "DANG_CHUAN_BI"
             }
-
-            mang.put(
-                JSONObject().apply {
-                    put("maDon", don.maDon)
-                    put("tenKhach", don.tenKhach)
-                    put("soDienThoai", don.soDienThoai)
-                    put("diaChi", don.diaChi)
-                    put("danhSachMon", mangMon)
-                    put("ghiChu", don.ghiChu)
-                    put("phuongThuc", don.phuongThuc)
-                    put("thoiGian", don.thoiGian)
-                    put("trangThai", don.trangThai)
-                    put("lyDoTuChoi", don.lyDoTuChoi)
-                    put("ngayDat", don.ngayDat)
-                }
-            )
+            DonHang.SAN_SANG -> {
+                check(don.trangThai == "DANG_CHUAN_BI") { "Chỉ báo sẵn sàng khi quán đã chuẩn bị xong món." }
+                "CHO_TAI_XE"
+            }
+            DonHang.HOAN_THANH -> "HOAN_THANH"
+            DonHang.DA_HUY -> "DA_HUY"
+            else -> error("Trạng thái đơn hàng không hợp lệ: $trangThaiMoi")
         }
-
-        context.getSharedPreferences(
-            TEN_PREF,
-            Context.MODE_PRIVATE
-        ).edit()
-            .putString(KHOA_DANH_SACH, mang.toString())
-            .apply()
-    }
-    // RESET LẠI DANH SÁCH ĐƠN HÀNG MẪU
-    fun resetDonHangMau(context: Context): MutableList<DonHang> {
-        val danhSach = taoDuLieuMau()
-
-        // Lưu lại danh sách đơn hàng mẫu
-        luuDanhSach(context, danhSach)
-
-        // Đọc lại để bổ sung các đơn hoàn thành mẫu
-        return layDanhSach(context)
-    }
-
-    fun capNhatTrangThai(
-        context: Context,
-        maDon: String,
-        trangThaiMoi: String
-    ): Boolean {
-        val danhSach = layDanhSach(context)
-
-        val donHang = danhSach.find { it.maDon == maDon }
-            ?: return false
-
-        donHang.trangThai = trangThaiMoi
-
-        luuDanhSach(context, danhSach)
-
+        DonHangSupabaseRepository.updateTrangThai(maDon, trangThaiDb)
         return true
     }
 
-    fun tuChoiDon(
-        context: Context,
-        maDon: String,
-        lyDo: String
-    ): Boolean {
-        val danhSach = layDanhSach(context)
-        val don = danhSach.find { it.maDon == maDon } ?: return false
-
-        don.trangThai = DonHang.DA_HUY
-        don.lyDoTuChoi = lyDo
-
-        luuDanhSach(context, danhSach)
-
+    suspend fun tuChoiDon(context: Context, maDon: String, lyDo: String): Boolean {
+        val quanId = quanDangChonId(context)
+        val don = DonHangSupabaseRepository.getById(maDon) ?: return false
+        check(don.quanId == quanId) { "Đơn hàng không thuộc quán đang chọn." }
+        check(don.trangThai == "CHO_XAC_NHAN" || don.trangThai == "DANG_CHUAN_BI") {
+            "Không thể từ chối đơn ở trạng thái hiện tại."
+        }
+        DonHangSupabaseRepository.huyDonHang(maDon, lyDo, "CHU_QUAN")
         return true
     }
 
-    private fun taoDuLieuMau(): MutableList<DonHang> {
+    private fun String.toTrangThaiUi(): String = when (this) {
+        "CHO_XAC_NHAN" -> DonHang.CHO_XAC_NHAN
+        "DANG_CHUAN_BI" -> DonHang.DANG_CHUAN_BI
+        "CHO_TAI_XE", "DA_NHAN_CHUYEN", "DANG_LAY_HANG", "DANG_GIAO" -> DonHang.SAN_SANG
+        "HOAN_THANH" -> DonHang.HOAN_THANH
+        "DA_HUY" -> DonHang.DA_HUY
+        else -> this
+    }
 
-        fun taoMon(
-            ten: String,
-            gia: Long,
-            soLuong: Int = 1
-        ) = MonDat(ten, soLuong, gia)
-
-        val ngayHienTai = System.currentTimeMillis()
-
-        return mutableListOf(
-            DonHang(
-                "FG1024",
-                "Nguyễn Văn An",
-                "0905 123 456",
-                "12 Phan Bội Châu, Hội An",
-                listOf(
-                    taoMon("Phở Bò Tái", 45000, 2),
-                    taoMon("Cơm Tấm Sườn", 25000)
-                ),
-                "Ít cay",
-                "Tiền mặt",
-                "12:30",
-                DonHang.CHO_XAC_NHAN,
-                ngayDat = ngayHienTai
-            ),
-            DonHang(
-                "FG1023",
-                "Trần Thị Bích",
-                "0912 345 789",
-                "Đường Bà Triệu, Hội An",
-                listOf(
-                    taoMon("Bún Bò Huế", 55000),
-                    taoMon("Chả Giò", 25000)
-                ),
-                "Không hành, để riêng đá",
-                "Tiền mặt",
-                "12:28",
-                DonHang.CHO_XAC_NHAN,
-                ngayDat = ngayHienTai
-            ),
-            DonHang(
-                "FG1022",
-                "Lê Minh Hoàng",
-                "0988 111 222",
-                "Cẩm Phô, Hội An",
-                listOf(
-                    taoMon("Mì Quảng", 45000),
-                    taoMon("Trà Đào", 20000)
-                ),
-                "Ít dầu",
-                "Chuyển khoản",
-                "12:25",
-                DonHang.CHO_XAC_NHAN,
-                ngayDat = ngayHienTai
-            ),
-            DonHang(
-                "FG1021",
-                "Phạm Thu Hà",
-                "0901 222 333",
-                "Cẩm Châu, Hội An",
-                listOf(taoMon("Cơm Gà", 50000, 2)),
-                "Không rau thơm",
-                "Tiền mặt",
-                "12:20",
-                DonHang.DANG_CHUAN_BI,
-                ngayDat = ngayHienTai
-            ),
-            DonHang(
-                "FG1020",
-                "Nguyễn Đức Long",
-                "0902 333 444",
-                "Thanh Hà, Hội An",
-                listOf(
-                    taoMon("Bánh Mì", 30000),
-                    taoMon("Cà Phê", 25000)
-                ),
-                "Nóng",
-                "Tiền mặt",
-                "12:15",
-                DonHang.DANG_CHUAN_BI,
-                ngayDat = ngayHienTai
-            ),
-            DonHang(
-                "FG1019",
-                "Lê Thị Mai",
-                "0903 444 555",
-                "Sơn Phong, Hội An",
-                listOf(taoMon("Cơm Gà", 50000)),
-                "Không ghi chú",
-                "Tiền mặt",
-                "12:10",
-                DonHang.SAN_SANG,
-                ngayDat = ngayHienTai
-            ),
-            DonHang(
-                "FG1017",
-                "Hoàng Thị Thu",
-                "0904 555 111",
-                "25 Lê Duẩn, Đà Nẵng",
-                listOf(taoMon("Cơm Tấm Sườn", 45000, 2)),
-                "Ít cay",
-                "Tiền mặt",
-                "11:52",
-                DonHang.HOAN_THANH,
-                ngayDat = ngayHienTai
-            ),
-            DonHang(
-                "FG1016",
-                "Nguyễn Văn Bình",
-                "0905 666 222",
-                "Hải Châu, Đà Nẵng",
-                listOf(taoMon("Bún Chả", 75000)),
-                "Không hành",
-                "Tiền mặt",
-                "11:35",
-                DonHang.HOAN_THANH,
-                ngayDat = ngayHienTai
-            ),
-            DonHang(
-                "FG1015",
-                "Trần Thị Cúc",
-                "0906 777 333",
-                "Thanh Khê, Đà Nẵng",
-                listOf(taoMon("Lẩu Thái", 120000)),
-                "Không cay",
-                "Chuyển khoản",
-                "11:10",
-                DonHang.HOAN_THANH,
-                ngayDat = ngayHienTai
-            ),
-            DonHang(
-                "FG1014",
-                "Lý Văn Dũng",
-                "0907 888 444",
-                "Sơn Trà, Đà Nẵng",
-                listOf(taoMon("Cơm Gà", 115000)),
-                "Thêm nước mắm",
-                "Tiền mặt",
-                "10:45",
-                DonHang.HOAN_THANH,
-                ngayDat = ngayHienTai
-            )
-        )
+    private fun parseTimestamp(value: String?): Instant? {
+        if (value.isNullOrBlank()) return null
+        return try { Instant.parse(value) } catch (_: Exception) {
+            try { OffsetDateTime.parse(value).toInstant() } catch (_: Exception) { null }
+        }
     }
 }
