@@ -4,6 +4,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
+import android.view.View
 import android.widget.ImageButton
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -20,6 +21,13 @@ class TaiXeBanDoActivity : AppCompatActivity() {
     private lateinit var filterLayHang: TextView
     private lateinit var filterDangGiao: TextView
     private lateinit var filterOffline: TextView
+
+    private lateinit var pinOnline1: TextView
+    private lateinit var pinOnline2: TextView
+    private lateinit var pinLayHang: TextView
+    private lateinit var pinDangGiao: TextView
+    private lateinit var tvBanDoTieuDe: TextView
+    private lateinit var tvBanDoTrangThai: TextView
 
     private val danhSachTaiXe = listOf(
         TaiXeBanDoModel("1", "LĐ", "Lê Văn D", "43A-123.45", "Online", "1.2 km"),
@@ -40,12 +48,20 @@ class TaiXeBanDoActivity : AppCompatActivity() {
         filterDangGiao = findViewById(R.id.filterDangGiaoTx)
         filterOffline = findViewById(R.id.filterOfflineTx)
 
+        pinOnline1 = findViewById(R.id.pinTaiXeOnline1)
+        pinOnline2 = findViewById(R.id.pinTaiXeOnline2)
+        pinLayHang = findViewById(R.id.pinTaiXeLayHang)
+        pinDangGiao = findViewById(R.id.pinTaiXeDangGiao)
+        tvBanDoTieuDe = findViewById(R.id.tvBanDoTieuDe)
+        tvBanDoTrangThai = findViewById(R.id.tvBanDoTrangThai)
+
         val rvTaiXe = findViewById<RecyclerView>(R.id.rvTaiXeBanDo)
         rvTaiXe.layoutManager = LinearLayoutManager(this)
         adapter = TaiXeBanDoAdapter(danhSachTaiXe.toMutableList())
         rvTaiXe.adapter = adapter
 
         setupEvents()
+        capNhatGhimBanDo("Tất cả", danhSachTaiXe.size)
     }
 
     private fun setupEvents() {
@@ -58,6 +74,11 @@ class TaiXeBanDoActivity : AppCompatActivity() {
         filterLayHang.setOnClickListener { locTrangThai("Đang lấy hàng", filterLayHang) }
         filterDangGiao.setOnClickListener { locTrangThai("Đang giao", filterDangGiao) }
         filterOffline.setOnClickListener { locTrangThai("Offline", filterOffline) }
+
+        pinOnline1.setOnClickListener { chonTaiXeTuBanDo("1") }
+        pinOnline2.setOnClickListener { chonTaiXeTuBanDo("2") }
+        pinLayHang.setOnClickListener { chonTaiXeTuBanDo("3") }
+        pinDangGiao.setOnClickListener { chonTaiXeTuBanDo("4") }
 
         findViewById<TextView>(R.id.navAdminDashboard).setOnClickListener {
             startActivity(Intent(this, DashboardAdminActivity::class.java))
@@ -96,5 +117,58 @@ class TaiXeBanDoActivity : AppCompatActivity() {
             danhSachTaiXe.filter { it.trangThai == trangThai }
         }
         adapter.capNhatDanhSach(ketQua)
+        capNhatGhimBanDo(trangThai, ketQua.size)
+    }
+
+    private fun capNhatGhimBanDo(trangThai: String, soLuong: Int) {
+        when (trangThai) {
+            "Tất cả" -> {
+                pinOnline1.visibility = View.VISIBLE
+                pinOnline2.visibility = View.VISIBLE
+                pinLayHang.visibility = View.VISIBLE
+                pinDangGiao.visibility = View.VISIBLE
+                tvBanDoTieuDe.text = "Bản đồ theo dõi vị trí tài xế"
+            }
+            "Online" -> {
+                pinOnline1.visibility = View.VISIBLE
+                pinOnline2.visibility = View.VISIBLE
+                pinLayHang.visibility = View.GONE
+                pinDangGiao.visibility = View.GONE
+                tvBanDoTieuDe.text = "Tài xế đang Online"
+            }
+            "Đang lấy hàng" -> {
+                pinOnline1.visibility = View.GONE
+                pinOnline2.visibility = View.GONE
+                pinLayHang.visibility = View.VISIBLE
+                pinDangGiao.visibility = View.GONE
+                tvBanDoTieuDe.text = "Tài xế đang lấy hàng"
+            }
+            "Đang giao" -> {
+                pinOnline1.visibility = View.GONE
+                pinOnline2.visibility = View.GONE
+                pinLayHang.visibility = View.GONE
+                pinDangGiao.visibility = View.VISIBLE
+                tvBanDoTieuDe.text = "Tài xế đang giao đơn"
+            }
+            else -> {
+                pinOnline1.visibility = View.GONE
+                pinOnline2.visibility = View.GONE
+                pinLayHang.visibility = View.GONE
+                pinDangGiao.visibility = View.GONE
+                tvBanDoTieuDe.text = "Tài xế Offline"
+            }
+        }
+        tvBanDoTrangThai.text = "$soLuong tài xế"
+    }
+
+    private fun chonTaiXeTuBanDo(idTaiXe: String) {
+        val taiXe = danhSachTaiXe.find { it.id == idTaiXe } ?: return
+        adapter.capNhatDanhSach(listOf(taiXe))
+        tvBanDoTieuDe.text = getString(R.string.ban_do_tai_xe_info, taiXe.hoTen, taiXe.bienSoXe)
+        tvBanDoTrangThai.text = getString(
+            R.string.ban_do_trang_thai_khoang_cach,
+            taiXe.trangThai,
+            taiXe.khoangCach
+        )
     }
 }

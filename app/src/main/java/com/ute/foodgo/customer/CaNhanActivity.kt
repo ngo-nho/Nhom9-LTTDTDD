@@ -2,7 +2,9 @@ package com.ute.foodgo.customer
 
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import com.ute.foodgo.R
 import com.ute.foodgo.databinding.ActivityCaNhanBinding
 
 class CaNhanActivity : AppCompatActivity() {
@@ -28,6 +30,26 @@ class CaNhanActivity : AppCompatActivity() {
 
         binding.itemThongBao.setOnClickListener {
             startActivity(Intent(this, ThongBaoActivity::class.java))
+        }
+
+        binding.statDonDaDat.setOnClickListener {
+            startActivity(Intent(this, LichSuDonHangActivity::class.java))
+        }
+
+        binding.statVoucher.setOnClickListener {
+            startActivity(Intent(this, DiemEcoActivity::class.java))
+        }
+
+        binding.statDonXanh.setOnClickListener {
+            startActivity(Intent(this, DiemEcoActivity::class.java))
+        }
+
+        binding.itemDiaChiMacDinh.setOnClickListener {
+            Toast.makeText(
+                this,
+                getString(R.string.ca_nhan_dia_chi_mac_dinh),
+                Toast.LENGTH_SHORT
+            ).show()
         }
 
         binding.navTrangChu.setOnClickListener {

@@ -18,12 +18,7 @@
 
         <activity
             android:name=".customer.TrangChuActivity"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:exported="false" />
         <activity
             android:name=".customer.TimKiemActivity"
             android:exported="false" />
@@ -71,6 +66,11 @@
         <activity android:name=".admin.DieuPhoiActivity" android:exported="false" />
         <activity
             android:name=".admin.DashboardAdminActivity"
-            android:exported="false" />
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>
