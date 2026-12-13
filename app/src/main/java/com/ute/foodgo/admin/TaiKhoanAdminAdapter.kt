@@ -68,7 +68,11 @@ class TaiKhoanAdminAdapter(
         holder.btnDuyet.setOnClickListener {
             item.trangThai = "Hoạt động"
             notifyItemChanged(position)
-            Toast.makeText(context, "Đã duyệt ${item.hoTen}", Toast.LENGTH_SHORT).show()
+            (context as? QuanLyTaiKhoanActivity)?.capNhatTrangThaiTrenDb(
+                idTaiKhoan = item.id,
+                trangThaiDbMoi = "HOAT_DONG",
+                thongBaoThanhCong = "Đã duyệt ${item.hoTen}"
+            ) ?: Toast.makeText(context, "Đã duyệt ${item.hoTen}", Toast.LENGTH_SHORT).show()
         }
 
         holder.btnTuChoi.setOnClickListener {
@@ -79,8 +83,14 @@ class TaiKhoanAdminAdapter(
         }
 
         holder.btnKhoaMo.setOnClickListener {
-            item.trangThai = if (item.trangThai == "Khóa") "Hoạt động" else "Khóa"
+            val dangKhoa = item.trangThai == "Khóa"
+            item.trangThai = if (dangKhoa) "Hoạt động" else "Khóa"
             notifyItemChanged(position)
+            (context as? QuanLyTaiKhoanActivity)?.capNhatTrangThaiTrenDb(
+                idTaiKhoan = item.id,
+                trangThaiDbMoi = if (dangKhoa) "HOAT_DONG" else "BI_KHOA",
+                thongBaoThanhCong = if (dangKhoa) "Đã mở khóa ${item.hoTen}" else "Đã khóa ${item.hoTen}"
+            )
         }
 
         holder.btnXoa.setOnClickListener {

@@ -400,6 +400,23 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
+            <!-- Nút Đăng xuất -->
+            <TextView
+                android:id="@+id/btnDangXuat"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/bg_card_16dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:padding="15dp"
+                android:text="Đăng xuất"
+                android:textColor="#D32F2F"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
         </LinearLayout>
     </ScrollView>
 

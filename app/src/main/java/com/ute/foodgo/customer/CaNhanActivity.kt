@@ -5,6 +5,8 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.ute.foodgo.R
+import com.ute.foodgo.common.DangNhapActivity
+import com.ute.foodgo.common.PhienDangNhap
 import com.ute.foodgo.databinding.ActivityCaNhanBinding
 
 class CaNhanActivity : AppCompatActivity() {
@@ -50,6 +52,17 @@ class CaNhanActivity : AppCompatActivity() {
                 getString(R.string.ca_nhan_dia_chi_mac_dinh),
                 Toast.LENGTH_SHORT
             ).show()
+        }
+
+        binding.btnDangXuat.setOnClickListener {
+            PhienDangNhap.dangXuat(this)
+
+            val intent = Intent(this, DangNhapActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_CLEAR_TASK
+            }
+            startActivity(intent)
+            finish()
         }
 
         binding.navTrangChu.setOnClickListener {

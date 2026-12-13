@@ -9,11 +9,16 @@ import android.text.TextWatcher
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.ute.foodgo.R
+import com.ute.foodgo.common.TaiKhoan
+import com.ute.foodgo.common.TaiKhoanRepository
+import kotlinx.coroutines.launch
 
 class QuanLyTaiKhoanActivity : AppCompatActivity() {
 
@@ -25,20 +30,7 @@ class QuanLyTaiKhoanActivity : AppCompatActivity() {
     private lateinit var edtTimTaiKhoan: EditText
 
     private var vaiTroDangChon = "Tất cả"
-
-    // Dữ liệu mẫu khớp theo danh sách trên Figma
-    private val danhSachGoc = mutableListOf(
-        TaiKhoanAdminActivity("1", "NĐ", "Nguyễn Đức", "0905111222", "Khách hàng", "Hoạt động"),
-        TaiKhoanAdminActivity("2", "LQ", "Lê Quang", "0905222333", "Chủ quán", "Chờ duyệt"),
-        TaiKhoanAdminActivity("3", "PT", "Phạm Tâm", "0905333444", "Tài xế", "Khóa"),
-        TaiKhoanAdminActivity("4", "TH", "Trần Huy", "0905444555", "Khách hàng", "Hoạt động"),
-        TaiKhoanAdminActivity("5", "LH", "Lê Huy", "0905555666", "Chủ quán", "Chờ duyệt"),
-        TaiKhoanAdminActivity("6", "NT", "Nguyễn Tân", "0905666777", "Tài xế", "Hoạt động"),
-        TaiKhoanAdminActivity("7", "LĐ", "Lê Đạt", "0905777888", "Khách hàng", "Hoạt động"),
-        TaiKhoanAdminActivity("8", "VM", "Vũ Minh", "0905888999", "Tài xế", "Chờ duyệt"),
-        TaiKhoanAdminActivity("9", "HN", "Hoàng Nam", "0905999000", "Khách hàng", "Hoạt động"),
-        TaiKhoanAdminActivity("10", "ĐB", "Đinh Bảo", "0905123789", "Chủ quán", "Khóa")
-    )
+    private val danhSachGoc = mutableListOf<TaiKhoanAdminActivity>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -52,10 +44,96 @@ class QuanLyTaiKhoanActivity : AppCompatActivity() {
 
         val rvTaiKhoan = findViewById<RecyclerView>(R.id.rvTaiKhoan)
         rvTaiKhoan.layoutManager = LinearLayoutManager(this)
-        adapter = TaiKhoanAdminAdapter(danhSachGoc.toMutableList())
+        adapter = TaiKhoanAdminAdapter(mutableListOf())
         rvTaiKhoan.adapter = adapter
 
         setupEvents()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        taiDanhSachTuSupabase()
+    }
+
+    private fun taiDanhSachTuSupabase() {
+        lifecycleScope.launch {
+            try {
+                val dsDb: List<TaiKhoan> = TaiKhoanRepository.getAll()
+                val dsChuyenDoi = dsDb
+                    .filter { it.vaiTro.trim().uppercase() != "ADMIN" }
+                    .mapIndexed { index, tk ->
+                        val vietTat = tk.hoTen
+                            .trim()
+                            .split("\\s+".toRegex())
+                            .filter { it.isNotEmpty() }
+                            .take(2)
+                            .joinToString("") { it.first().uppercase() }
+                            .ifEmpty { "TK" }
+
+                        TaiKhoanAdminActivity(
+                            id = tk.id.ifBlank { (index + 1).toString() },
+                            tenVietTat = vietTat,
+                            hoTen = tk.hoTen,
+                            soDienThoai = tk.soDienThoai,
+                            vaiTro = chuanHoaVaiTroHienThi(tk.vaiTro),
+                            trangThai = chuanHoaTrangThaiHienThi(tk.trangThai)
+                        )
+                    }
+
+                danhSachGoc.clear()
+                danhSachGoc.addAll(dsChuyenDoi)
+                locDuLieu()
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this@QuanLyTaiKhoanActivity,
+                    "Không tải được danh sách tài khoản: ${e.message ?: "Lỗi kết nối"}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    internal fun capNhatTrangThaiTrenDb(idTaiKhoan: String, trangThaiDbMoi: String, thongBaoThanhCong: String) {
+        if (idTaiKhoan.isBlank()) return
+        lifecycleScope.launch {
+            try {
+                TaiKhoanRepository.capNhatTrangThai(
+                    id = idTaiKhoan,
+                    trangThaiMoi = trangThaiDbMoi
+                )
+                Toast.makeText(
+                    this@QuanLyTaiKhoanActivity,
+                    thongBaoThanhCong,
+                    Toast.LENGTH_SHORT
+                ).show()
+                taiDanhSachTuSupabase()
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this@QuanLyTaiKhoanActivity,
+                    "Cập nhật thất bại: ${e.message ?: "Lỗi kết nối"}",
+                    Toast.LENGTH_LONG
+                ).show()
+                taiDanhSachTuSupabase()
+            }
+        }
+    }
+
+    private fun chuanHoaVaiTroHienThi(vaiTroDb: String): String {
+        return when (vaiTroDb.trim().uppercase()) {
+            "CHU_QUAN", "OWNER", "SHOP_OWNER" -> "Chủ quán"
+            "TAI_XE", "DRIVER" -> "Tài xế"
+            "KHACH_HANG", "CUSTOMER" -> "Khách hàng"
+            else -> vaiTroDb
+        }
+    }
+
+    private fun chuanHoaTrangThaiHienThi(trangThaiDb: String): String {
+        return when (trangThaiDb.trim().uppercase()) {
+            "CHO_DUYET", "PENDING" -> "Chờ duyệt"
+            "BI_KHOA", "KHOA", "LOCKED" -> "Khóa"
+            "HOAT_DONG", "ACTIVE" -> "Hoạt động"
+            else -> trangThaiDb
+        }
     }
 
     private fun setupEvents() {

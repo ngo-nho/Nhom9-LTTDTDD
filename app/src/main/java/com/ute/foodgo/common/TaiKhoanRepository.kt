@@ -1,13 +1,12 @@
-
 package com.ute.foodgo.common
 
 import android.util.Log
 import android.util.Patterns
+import com.ute.foodgo.BuildConfig
 import io.github.jan.supabase.postgrest.from
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.util.UUID
-import com.ute.foodgo.BuildConfig
 
 @Serializable
 private data class TaiKhoanInsert(
@@ -81,7 +80,6 @@ object TaiKhoanRepository {
     )
 
     // Đăng nhập bằng email hoặc số điện thoại.
-
     suspend fun dangNhap(
         taiKhoanNhap: String,
         matKhau: String
@@ -343,6 +341,24 @@ object TaiKhoanRepository {
         return client.from("tai_khoan")
             .select()
             .decodeList<TaiKhoan>()
+    }
+
+    // Cập nhật trạng thái tài khoản (ví dụ duyệt chủ quán -> "HOAT_DONG", khóa -> "BI_KHOA").
+    suspend fun capNhatTrangThai(
+        id: String,
+        trangThaiMoi: String
+    ) {
+        require(id.isNotBlank()) {
+            "Không tìm thấy ID tài khoản"
+        }
+
+        client.from("tai_khoan").update({
+            set("trang_thai", trangThaiMoi)
+        }) {
+            filter {
+                eq("id", id)
+            }
+        }
     }
 
     // Đổi mật khẩu.
