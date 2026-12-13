@@ -6,7 +6,7 @@
         <TextView style="@style/TaiXe.NoiDung" android:text="@string/tai_xe_thuong_hieu" android:textSize="11sp" android:textStyle="bold" android:textColor="@color/tai_xe_trang" />
     </LinearLayout>
     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="12dp">
-        <TextView style="@style/TaiXe.NoiDung" android:text="@string/tai_xe_ten" android:textSize="17sp" android:textStyle="bold" />
+        <TextView android:id="@+id/tenTaiXe" style="@style/TaiXe.NoiDung" android:text="@string/tai_xe_ten" android:textSize="17sp" android:textStyle="bold" />
         <TextView style="@style/TaiXe.ChuPhu" android:layout_marginTop="4dp" android:text="@string/tai_xe_doi_tac" />
     </LinearLayout>
     <ImageButton android:id="@+id/thongBao" android:layout_width="48dp" android:layout_height="48dp" android:padding="14dp" android:background="@drawable/tai_xe_nen_nhan" android:src="@drawable/tai_xe_ic_chuong" app:tint="@color/tai_xe_xanh" android:contentDescription="@string/tai_xe_thong_bao" />

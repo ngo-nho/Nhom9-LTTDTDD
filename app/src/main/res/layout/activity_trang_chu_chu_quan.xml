@@ -44,9 +44,12 @@
                     android:layout_weight="1" />
 
                 <FrameLayout
+                    android:id="@+id/layoutThongBao"
                     android:layout_width="44dp"
                     android:layout_height="44dp"
-                    android:background="@drawable/bg_nen_thong_bao">
+                    android:background="@drawable/bg_nen_thong_bao"
+                    android:clickable="true"
+                    android:focusable="true">
 
                     <ImageView
                         android:id="@+id/imgThongBao"
@@ -54,7 +57,9 @@
                         android:layout_height="24dp"
                         android:layout_gravity="center"
                         android:src="@drawable/ic_thong_bao"
-                        android:contentDescription="Thông báo" />
+                        android:contentDescription="Thông báo"
+                        android:clickable="false"
+                        android:focusable="false" />
 
                     <TextView
                         android:id="@+id/tvSoThongBao"
@@ -63,10 +68,10 @@
                         android:layout_gravity="top|end"
                         android:background="@drawable/bg_nut_dang_ky"
                         android:gravity="center"
-                        android:text="3"
                         android:textColor="#FFFFFF"
                         android:textSize="9sp"
                         android:textStyle="bold" />
+
                 </FrameLayout>
             </LinearLayout>
 
@@ -74,6 +79,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
+                android:id="@+id/tvLoiChaoChuQuan"
                 android:text="Xin chào, Quán Ăn Ngon 👋"
                 android:textColor="#111827"
                 android:textSize="18sp"
@@ -225,9 +231,10 @@
                         android:orientation="vertical">
 
                         <TextView
+                            android:id="@+id/tvDonMoi"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="3"
+                            android:text="0"
                             android:textColor="#EA580C"
                             android:textSize="21sp"
                             android:textStyle="bold" />
@@ -366,6 +373,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:id="@+id/tvMaDon1"
                             android:text="#FG1024"
                             android:textColor="#111827"
                             android:textSize="12sp"
@@ -393,6 +401,7 @@
                             android:background="#FFF7ED"
                             android:paddingHorizontal="8dp"
                             android:paddingVertical="3dp"
+                            android:id="@+id/tvThoiGianDon1"
                             android:text="◷ 02:35"
                             android:textColor="#EA580C"
                             android:textSize="10sp"
@@ -403,6 +412,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
+                        android:id="@+id/tvTenKhachDon1"
                         android:text="♙  Nguyễn Văn An"
                         android:textColor="#475467"
                         android:textSize="12sp" />
@@ -411,6 +421,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
+                        android:id="@+id/tvMonDon1"
                         android:text="▣  Phở Bò Tái, Cơm Tấm Sườn (×3)"
                         android:textColor="#667085"
                         android:textSize="11sp" />
@@ -419,6 +430,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
+                        android:id="@+id/tvTongTienDon1"
                         android:text="▤  155.000đ"
                         android:textColor="#111827"
                         android:textSize="12sp"
@@ -492,6 +504,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:id="@+id/tvMaDon2"
                             android:text="#FG1023"
                             android:textColor="#111827"
                             android:textSize="12sp"
@@ -519,6 +532,7 @@
                             android:background="#FFF7ED"
                             android:paddingHorizontal="8dp"
                             android:paddingVertical="3dp"
+                            android:id="@+id/tvThoiGianDon2"
                             android:text="◷ 05:12"
                             android:textColor="#EA580C"
                             android:textSize="10sp"
@@ -529,6 +543,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
+                        android:id="@+id/tvTenKhachDon2"
                         android:text="♙  Trần Thị Bích"
                         android:textColor="#475467"
                         android:textSize="12sp" />
@@ -537,6 +552,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
+                        android:id="@+id/tvMonDon2"
                         android:text="▣  Bún Bò Huế, Chả Giò"
                         android:textColor="#667085"
                         android:textSize="11sp" />
@@ -545,6 +561,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
+                        android:id="@+id/tvTongTienDon2"
                         android:text="▤  95.000đ"
                         android:textColor="#111827"
                         android:textSize="12sp"

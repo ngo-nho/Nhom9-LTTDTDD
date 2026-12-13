@@ -4,6 +4,9 @@
 
     <!-- Quyền truy cập Internet -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <application
         android:allowBackup="true"
@@ -15,8 +18,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.FoodGo">
 
-        <!-- ==================== AUTHENTICATION ==================== -->
-
+        <!-- AUTHENTICATION -->
         <activity
             android:name=".common.DangNhapActivity"
             android:exported="false"
@@ -97,12 +99,12 @@
 
         <!-- ==================== COMMON ==================== -->
 
+        <!-- COMMON -->
         <activity
             android:name=".MainActivity"
             android:exported="false" />
 
-        <!-- ==================== CHU QUAN ==================== -->
-
+        <!-- CHỦ QUÁN -->
         <activity
             android:name=".chuquan.TrangChuChuQuanActivity"
             android:exported="false" />
@@ -135,8 +137,12 @@
             android:name=".chuquan.TaiKhoanChuQuanActivity"
             android:exported="false" />
 
-        <!-- ==================== DRIVER ==================== -->
+        <!-- THÔNG BÁO CHỦ QUÁN -->
+        <activity
+            android:name=".chuquan.ThongBaoChuQuanActivity"
+            android:exported="false" />
 
+        <!-- DRIVER -->
         <activity
             android:name=".driver.PhuongTienActivity"
             android:exported="false"

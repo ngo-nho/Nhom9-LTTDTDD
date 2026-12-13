@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Vui lòng chọn lý do từ chối đơn hàng:"
+        android:textColor="#555555"
+        android:textSize="14sp"
+        android:layout_marginBottom="12dp" />
+
+    <RadioGroup
+        android:id="@+id/rgLyDoTuChoi"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <RadioButton
+            android:id="@+id/rbHetNguyenLieu"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Quán hết nguyên liệu"
+            android:checked="true"
+            android:paddingVertical="6dp" />
+
+        <RadioButton
+            android:id="@+id/rbMonTamHet"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Món ăn tạm hết"
+            android:paddingVertical="6dp" />
+
+        <RadioButton
+            android:id="@+id/rbQuanQuaTai"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Quán đang quá tải"
+            android:paddingVertical="6dp" />
+
+        <RadioButton
+            android:id="@+id/rbKhongDapUng"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Không đáp ứng được yêu cầu"
+            android:paddingVertical="6dp" />
+
+        <RadioButton
+            android:id="@+id/rbLyDoKhac"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Lý do khác"
+            android:paddingVertical="6dp" />
+
+    </RadioGroup>
+
+    <EditText
+        android:id="@+id/edtLyDoKhac"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Nhập lý do từ chối..."
+        android:gravity="top"
+        android:minHeight="90dp"
+        android:padding="12dp"
+        android:background="@android:drawable/edit_text"
+        android:visibility="gone"
+        android:inputType="textCapSentences|textMultiLine"
+        android:maxLines="4" />
+
+</LinearLayout>

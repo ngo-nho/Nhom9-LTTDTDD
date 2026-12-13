@@ -9,9 +9,11 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.lifecycle.lifecycleScope
 import com.ute.foodgo.R
 import com.ute.foodgo.databinding.ActivityTaiXeLichSuGiaoHangBinding
 import com.ute.foodgo.databinding.ItemTaiXeLichSuBinding
+import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.ZoneId
@@ -24,8 +26,11 @@ class LichSuGiaoHangActivity : AppCompatActivity() {
     private var boLoc = BoLocLichSu.TAT_CA
     private var gioiHan = 20
     private var cuonCanKhoiPhuc: Int? = null
+    private var lichSuSupabase: List<ChuyenLichSu>? = null
     private val dinhDangGio = DateTimeFormatter.ofPattern("dd/MM/yyyy · HH:mm", Locale.forLanguageTag("vi-VN"))
         .withZone(ZoneId.of("Asia/Ho_Chi_Minh"))
+
+    private val laSupabase get() = PhienTaiXe.laCheDoSupabase(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -64,7 +69,23 @@ class LichSuGiaoHangActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        veDanhSach()
+        if (laSupabase) {
+            KhoDuLieuDriverSupabase.hoSoCache?.let { giaoDien.dauTrang.tenTaiXe.text = it.hoTen }
+            lifecycleScope.launch {
+                val taiXeId = PhienTaiXe.layTaiXeId(this@LichSuGiaoHangActivity)
+                runCatching { KhoDuLieuDriverSupabase.taiLichSuGiaoHang(taiXeId) }
+                    .onSuccess {
+                        lichSuSupabase = it
+                        veDanhSach()
+                    }
+                    .onFailure {
+                        if (lichSuSupabase == null) lichSuSupabase = emptyList()
+                        veDanhSach()
+                    }
+            }
+        } else {
+            veDanhSach()
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -81,7 +102,7 @@ class LichSuGiaoHangActivity : AppCompatActivity() {
         veDanhSach(cuonVeDau = true)
     }
 
-    private fun layLichSu() = kho.lichSuGiaoHang()
+    private fun layLichSu() = if (laSupabase) lichSuSupabase.orEmpty() else kho.lichSuGiaoHang()
 
     private fun veDanhSach(cuonVeDau: Boolean = false) {
         val viTri = if (cuonVeDau) 0 else cuonCanKhoiPhuc ?: giaoDien.vungCuon.scrollY
@@ -103,6 +124,9 @@ class LichSuGiaoHangActivity : AppCompatActivity() {
             nut.strokeColor = ColorStateList.valueOf(mau(R.color.tai_xe_xanh))
             nut.strokeWidth = if (chon) resources.displayMetrics.density.toInt().coerceAtLeast(1) else 0
         }
+        val buocDangChay = if (laSupabase) {
+            KhoDuLieuDriverSupabase.chuyenHienTaiCache?.buocGiao ?: BuocGiaoHang.GIAO_HANG
+        } else kho.buocGiao
         giaoDien.danhSach.removeAllViews()
         giaoDien.trong.isVisible = cacChuyen.isEmpty()
         cacChuyen.take(gioiHan).forEach { chuyen ->
@@ -117,7 +141,7 @@ class LichSuGiaoHangActivity : AppCompatActivity() {
             hang.trangThai.setText(when (chuyen.trangThai) {
                 TrangThaiLichSu.HOAN_THANH -> R.string.tai_xe_lich_su_hoan_thanh
                 TrangThaiLichSu.CHUA_HOAN_TAT -> R.string.tai_xe_lich_su_chua_hoan_tat
-                TrangThaiLichSu.DANG_GIAO -> when (kho.buocGiao) {
+                TrangThaiLichSu.DANG_GIAO -> when (buocDangChay) {
                     BuocGiaoHang.DEN_QUAN -> R.string.tai_xe_dang_den_quan
                     BuocGiaoHang.LAY_HANG -> R.string.tai_xe_dang_lay_hang
                     else -> R.string.tai_xe_dang_giao_hang

@@ -30,7 +30,7 @@ class KiemTraKetNoiSupabase {
     fun docCauHinhAuthKhongTruyCapBang() = runBlocking {
         assumeTrue("Chua cau hinh Supabase trong local.properties", BuildConfig.SUPABASE_URL.isNotBlank() && BuildConfig.SUPABASE_PUBLISHABLE_KEY.isNotBlank())
         // Khoi tao SDK that de kiem tra ca cau hinh Auth va PostgREST.
-        assertNotNull(SupabaseClient.client)
+        assertNotNull(SupabaseClientProvider.client)
         HttpClient(OkHttp) {
             install(HttpTimeout) { requestTimeoutMillis = 15_000 }
         }.use { http ->

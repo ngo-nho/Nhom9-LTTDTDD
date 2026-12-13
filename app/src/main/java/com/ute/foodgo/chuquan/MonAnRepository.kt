@@ -1,176 +1,90 @@
-
 package com.ute.foodgo.chuquan
 
 import android.content.Context
-import org.json.JSONArray
-import org.json.JSONObject
+import com.ute.foodgo.common.PhienDangNhap
+import com.ute.foodgo.data.model.MonAn as MonAnDb
+import com.ute.foodgo.data.repository.MonAnRepository as MonAnSupabaseRepository
+import com.ute.foodgo.data.repository.QuanAnRepository
+import java.util.UUID
 
+/** Adapter giữ nguyên model giao diện cũ, toàn bộ dữ liệu được đọc/ghi Supabase. */
 object MonAnRepository {
 
-    private const val TEN_PREF = "foodgo_mon_an"
-    private const val KHOA_DANH_SACH = "danh_sach"
-
-    fun layDanhSach(context: Context): MutableList<MonAn> {
-        val prefs = context.getSharedPreferences(
-            TEN_PREF,
-            Context.MODE_PRIVATE
-        )
-
-        val json = prefs.getString(KHOA_DANH_SACH, null)
-
-        if (json.isNullOrEmpty()) {
-            val duLieuMau = taoDuLieuMau()
-            luuDanhSach(context, duLieuMau)
-            return duLieuMau
-        }
-
-        return try {
-            val mang = JSONArray(json)
-
-            MutableList(mang.length()) { i ->
-                val item = mang.getJSONObject(i)
-
-                MonAn(
-                    maMon = item.getString("maMon"),
-                    tenMon = item.getString("tenMon"),
-                    gia = item.getLong("gia"),
-                    danhMuc = item.getString("danhMuc"),
-                    moTa = item.optString("moTa"),
-                    anhUri = item.optString("anhUri"),
-                    conMon = item.optBoolean("conMon", true)
-                )
-            }
-        } catch (e: Exception) {
-            taoDuLieuMau().also {
-                luuDanhSach(context, it)
-            }
-        }
+    private suspend fun quanDangChonId(context: Context): String {
+        val taiKhoan = PhienDangNhap.layTaiKhoanHienTai(context)
+            ?: error("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.")
+        check(taiKhoan.vaiTro == "CHU_QUAN") { "Tài khoản không có quyền chủ quán." }
+        val quanId = context.getSharedPreferences("FoodGo_Quan", Context.MODE_PRIVATE)
+            .getString("quan_dang_chon", null)
+            ?: error("Vui lòng chọn quán trước khi quản lý món ăn.")
+        val soHuu = QuanAnRepository.getByChuQuanId(taiKhoan.id).any { it.id == quanId }
+        check(soHuu) { "Quán đang chọn không thuộc tài khoản hiện tại." }
+        return quanId
     }
 
-    fun luuDanhSach(
-        context: Context,
-        danhSach: List<MonAn>
-    ) {
-        val mang = JSONArray()
-
-        danhSach.forEach { mon ->
-            mang.put(
-                JSONObject().apply {
-                    put("maMon", mon.maMon)
-                    put("tenMon", mon.tenMon)
-                    put("gia", mon.gia)
-                    put("danhMuc", mon.danhMuc)
-                    put("moTa", mon.moTa)
-                    put("anhUri", mon.anhUri)
-                    put("conMon", mon.conMon)
-                }
-            )
-        }
-
-        context.getSharedPreferences(
-            TEN_PREF,
-            Context.MODE_PRIVATE
-        ).edit()
-            .putString(KHOA_DANH_SACH, mang.toString())
-            .apply()
+    suspend fun layDanhSach(context: Context): MutableList<MonAn> {
+        val quanId = quanDangChonId(context)
+        return MonAnSupabaseRepository.getByQuanId(quanId).map { it.toUi() }.toMutableList()
     }
 
-    fun themMon(
-        context: Context,
-        mon: MonAn
-    ): Boolean {
-        val danhSach = layDanhSach(context)
-
-        if (danhSach.any { it.maMon == mon.maMon }) {
-            return false
-        }
-
-        danhSach.add(mon)
-        luuDanhSach(context, danhSach)
-
-        return true
-    }
-
-    fun capNhatMon(
-        context: Context,
-        monMoi: MonAn
-    ): Boolean {
-        val danhSach = layDanhSach(context)
-        val viTri = danhSach.indexOfFirst {
-            it.maMon == monMoi.maMon
-        }
-
-        if (viTri == -1) return false
-
-        danhSach[viTri] = monMoi
-        luuDanhSach(context, danhSach)
-
-        return true
-    }
-
-    fun xoaMon(
-        context: Context,
-        maMon: String
-    ): Boolean {
-        val danhSach = layDanhSach(context)
-        val daXoa = danhSach.removeAll {
-            it.maMon == maMon
-        }
-
-        if (daXoa) {
-            luuDanhSach(context, danhSach)
-        }
-
-        return daXoa
-    }
-
-    fun capNhatTrangThai(
-        context: Context,
-        maMon: String,
-        conMon: Boolean
-    ): Boolean {
-        val danhSach = layDanhSach(context)
-        val mon = danhSach.find {
-            it.maMon == maMon
-        } ?: return false
-
-        mon.conMon = conMon
-        luuDanhSach(context, danhSach)
-
-        return true
-    }
-
-    private fun taoDuLieuMau(): MutableList<MonAn> {
-        return mutableListOf(
-            MonAn(
-                "MA001",
-                "Cơm Tấm Sườn Nướng",
-                45000,
-                "Cơm",
-                "Sườn nướng đậm vị, ăn kèm cơm tấm và đồ chua."
-            ),
-            MonAn(
-                "MA002",
-                "Phở Bò Gân",
-                55000,
-                "Phở",
-                "Phở bò gân nóng hổi."
-            ),
-            MonAn(
-                "MA003",
-                "Bún Chả",
-                50000,
-                "Bún",
-                "Bún chả truyền thống."
-            ),
-            MonAn(
-                "MA004",
-                "Trà Đào",
-                25000,
-                "Đồ uống",
-                "Trà đào thanh mát.",
-                conMon = false
+    suspend fun themMon(context: Context, mon: MonAn): Boolean {
+        val quanId = quanDangChonId(context)
+        MonAnSupabaseRepository.insert(
+            MonAnDb(
+                id = UUID.randomUUID().toString(),
+                quanId = quanId,
+                tenMon = mon.tenMon.trim(),
+                gia = mon.gia.toInt(),
+                danhMuc = mon.danhMuc,
+                moTa = mon.moTa,
+                anhUrl = mon.anhUri,
+                conMon = mon.conMon
             )
         )
+        return true
     }
+
+    suspend fun capNhatMon(context: Context, monMoi: MonAn): Boolean {
+        val quanId = quanDangChonId(context)
+        val monDb = MonAnSupabaseRepository.getById(monMoi.maMon)
+            ?: return false
+        check(monDb.quanId == quanId) { "Món ăn không thuộc quán đang chọn." }
+        MonAnSupabaseRepository.update(
+            monDb.copy(
+                tenMon = monMoi.tenMon.trim(),
+                gia = monMoi.gia.toInt(),
+                danhMuc = monMoi.danhMuc,
+                moTa = monMoi.moTa,
+                anhUrl = monMoi.anhUri,
+                conMon = monMoi.conMon
+            )
+        )
+        return true
+    }
+
+    suspend fun xoaMon(context: Context, maMon: String): Boolean {
+        val quanId = quanDangChonId(context)
+        val mon = MonAnSupabaseRepository.getById(maMon) ?: return false
+        check(mon.quanId == quanId) { "Món ăn không thuộc quán đang chọn." }
+        MonAnSupabaseRepository.delete(maMon)
+        return true
+    }
+
+    suspend fun capNhatTrangThai(context: Context, maMon: String, conMon: Boolean): Boolean {
+        val quanId = quanDangChonId(context)
+        val mon = MonAnSupabaseRepository.getById(maMon) ?: return false
+        check(mon.quanId == quanId) { "Món ăn không thuộc quán đang chọn." }
+        MonAnSupabaseRepository.update(mon.copy(conMon = conMon))
+        return true
+    }
+
+    private fun MonAnDb.toUi() = MonAn(
+        maMon = id,
+        tenMon = tenMon,
+        gia = gia.toLong(),
+        danhMuc = danhMuc,
+        moTa = moTa,
+        anhUri = anhUrl,
+        conMon = conMon
+    )
 }

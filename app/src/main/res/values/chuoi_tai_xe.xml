@@ -9,6 +9,15 @@
     <string name="tai_xe_danh_gia">Đánh giá</string>
     <string name="tai_xe_chuyen_moi">Chuyến mới gần bạn</string>
     <string name="tai_xe_du_lieu_mau">● Dữ liệu mẫu</string>
+    <string name="tai_xe_du_lieu_truc_tuyen">● Supabase · Làm mới</string>
+    <string name="tai_xe_du_lieu_supabase">● Supabase</string>
+    <string name="tai_xe_xin_chao_ten">Xin chào, %1$s 👋</string>
+    <string name="tai_xe_da_nhan_chuyen_that">Đã nhận chuyến thành công</string>
+    <string name="tai_xe_dieu_phoi_nhan">Điều phối · %1$s</string>
+    <string name="tai_xe_khoang_cach_thuc_te_card">%1$s đến quán · %2$s tuyến giao</string>
+    <string name="tai_xe_da_dang_xuat_that">Đã đăng xuất khỏi tài khoản tài xế</string>
+    <string name="tai_xe_danh_gia_gia_tri">%1$.1f ☆</string>
+    <string name="tai_xe_danh_gia_ho_so_that">☆ %1$.1f sao · %2$d chuyến</string>
     <string name="tai_xe_trang_chu">Trang chủ</string>
     <string name="tai_xe_don_giao">Đơn giao</string>
     <string name="tai_xe_thu_nhap">Thu nhập</string>

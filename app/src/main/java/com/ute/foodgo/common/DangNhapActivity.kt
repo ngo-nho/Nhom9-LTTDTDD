@@ -4,11 +4,13 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import com.ute.foodgo.admin.DashboardAdminActivity
 import com.ute.foodgo.chuquan.TrangChuChuQuanActivity
 import com.ute.foodgo.customer.TrangChuActivity as CustomerTrangChuActivity
 import com.ute.foodgo.databinding.ActivityDangNhapBinding
 import com.ute.foodgo.driver.TrangChuActivity as DriverTrangChuActivity
+import kotlinx.coroutines.launch
 
 class DangNhapActivity : AppCompatActivity() {
 
@@ -36,71 +38,78 @@ class DangNhapActivity : AppCompatActivity() {
             val taiKhoanNhap = binding.edtTaiKhoan.text.toString().trim()
             val matKhau = binding.edtMatKhauDangNhap.text.toString()
 
-            if (taiKhoanNhap.isEmpty()) {
+            if (taiKhoanNhap.isBlank()) {
                 binding.edtTaiKhoan.error =
                     "Vui lòng nhập email hoặc số điện thoại"
                 binding.edtTaiKhoan.requestFocus()
                 return@setOnClickListener
             }
 
-            if (matKhau.isEmpty()) {
+            if (matKhau.isBlank()) {
                 binding.edtMatKhauDangNhap.error =
                     "Vui lòng nhập mật khẩu"
                 binding.edtMatKhauDangNhap.requestFocus()
                 return@setOnClickListener
             }
 
-            val taiKhoan = TaiKhoanRepository.dangNhap(
-                this,
-                taiKhoanNhap,
-                matKhau
-            )
+            binding.btnDangNhap.isEnabled = false
 
-            if (taiKhoan == null) {
-                Toast.makeText(
-                    this,
-                    "Tài khoản hoặc mật khẩu không chính xác",
-                    Toast.LENGTH_SHORT
-                ).show()
-                return@setOnClickListener
-            }
+            lifecycleScope.launch {
+                try {
+                    val taiKhoan = TaiKhoanRepository.dangNhap(
+                        taiKhoanNhap = taiKhoanNhap,
+                        matKhau = matKhau
+                    )
 
-            // Lưu phiên đăng nhập
-            PhienDangNhap.luu(this, taiKhoan)
+                    if (taiKhoan == null) {
+                        thongBao("Tài khoản hoặc mật khẩu không chính xác")
+                        return@launch
+                    }
 
-            // Chuẩn hóa tên vai trò để tránh lệch chữ hoa/thường hoặc khoảng trắng
-            val vaiTroChuan = taiKhoan.vaiTro.trim().uppercase()
+                    PhienDangNhap.luu(this@DangNhapActivity, taiKhoan)
 
-            val dichActivity: Class<*>? = when (vaiTroChuan) {
-                "KHACH_HANG", "CUSTOMER", "USER" ->
-                    CustomerTrangChuActivity::class.java
+                    val vaiTroChuan = taiKhoan.vaiTro.trim().uppercase()
 
-                "CHU_QUAN", "OWNER", "SHOP_OWNER", "MERCHANT" ->
-                    TrangChuChuQuanActivity::class.java
+                    when (vaiTroChuan) {
+                        "KHACH_HANG", "CUSTOMER", "USER" -> {
+                            moManHinh(CustomerTrangChuActivity::class.java)
+                        }
 
-                "TAI_XE", "DRIVER", "SHIPPER" ->
-                    DriverTrangChuActivity::class.java
+                        "CHU_QUAN", "OWNER", "SHOP_OWNER", "MERCHANT" -> {
+                            moManHinh(TrangChuChuQuanActivity::class.java)
+                        }
 
-                "ADMIN", "QUAN_TRI" ->
-                    DashboardAdminActivity::class.java
+                        "TAI_XE", "DRIVER", "SHIPPER" -> {
+                            moManHinh(DriverTrangChuActivity::class.java)
+                        }
 
-                else -> null
-            }
+                        "ADMIN", "QUAN_TRI" -> {
+                            moManHinh(DashboardAdminActivity::class.java)
+                        }
 
-            if (dichActivity != null) {
-                val intent = Intent(this, dichActivity).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or
-                            Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        else -> {
+                            PhienDangNhap.dangXuat(this@DangNhapActivity)
+                            thongBao("Vai trò tài khoản không hợp lệ: ${taiKhoan.vaiTro}")
+                        }
+                    }
+
+                } catch (e: Exception) {
+                    thongBao(
+                        "Đăng nhập thất bại: ${e.message ?: "Lỗi kết nối"}"
+                    )
+                } finally {
+                    binding.btnDangNhap.isEnabled = true
                 }
-                startActivity(intent)
-            } else {
-                Toast.makeText(
-                    this,
-                    "Role tài khoản không hợp lệ: ${taiKhoan.vaiTro}",
-                    Toast.LENGTH_SHORT
-                ).show()
             }
         }
+    }
+
+    private fun moManHinh(manHinh: Class<*>) {
+        val intent = Intent(this, manHinh).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+        startActivity(intent)
     }
 
     private fun xuLyDangKy() {
@@ -110,5 +119,13 @@ class DangNhapActivity : AppCompatActivity() {
             )
             finish()
         }
+    }
+
+    private fun thongBao(noiDung: String) {
+        Toast.makeText(
+            this,
+            noiDung,
+            Toast.LENGTH_LONG
+        ).show()
     }
 }
