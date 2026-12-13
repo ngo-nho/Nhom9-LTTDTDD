@@ -4,9 +4,11 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import com.ute.foodgo.chuquan.TrangChuChuQuanActivity
 import com.ute.foodgo.driver.TrangChuActivity
 import com.ute.foodgo.databinding.ActivityDangNhapBinding
+import kotlinx.coroutines.launch
 
 class DangNhapActivity : AppCompatActivity() {
 
@@ -18,7 +20,6 @@ class DangNhapActivity : AppCompatActivity() {
         binding = ActivityDangNhapBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // Nhận thông tin từ màn hình đăng ký
         binding.edtTaiKhoan.setText(
             intent.getStringExtra("tai_khoan_dang_ky") ?: ""
         )
@@ -30,89 +31,85 @@ class DangNhapActivity : AppCompatActivity() {
     private fun xuLyDangNhap() {
         binding.btnDangNhap.setOnClickListener {
 
-            val taiKhoanNhap = binding.edtTaiKhoan.text.toString().trim()
-            val matKhau = binding.edtMatKhauDangNhap.text.toString()
+            val taiKhoanNhap =
+                binding.edtTaiKhoan.text.toString().trim()
 
-            if (taiKhoanNhap.isEmpty()) {
+            val matKhau =
+                binding.edtMatKhauDangNhap.text.toString()
+
+            if (taiKhoanNhap.isBlank()) {
                 binding.edtTaiKhoan.error =
                     "Vui lòng nhập email hoặc số điện thoại"
                 binding.edtTaiKhoan.requestFocus()
                 return@setOnClickListener
             }
 
-            if (matKhau.isEmpty()) {
+            if (matKhau.isBlank()) {
                 binding.edtMatKhauDangNhap.error =
                     "Vui lòng nhập mật khẩu"
                 binding.edtMatKhauDangNhap.requestFocus()
                 return@setOnClickListener
             }
 
-            val taiKhoan = TaiKhoanRepository.dangNhap(
-                this,
-                taiKhoanNhap,
-                matKhau
-            )
+            binding.btnDangNhap.isEnabled = false
 
-            if (taiKhoan == null) {
-                Toast.makeText(
-                    this,
-                    "Tài khoản hoặc mật khẩu không chính xác",
-                    Toast.LENGTH_SHORT
-                ).show()
-                return@setOnClickListener
-            }
-
-            // Lưu phiên đăng nhập
-            PhienDangNhap.luu(this, taiKhoan)
-
-            // Điều hướng theo vai trò
-            when (taiKhoan.vaiTro) {
-
-                "CHU_QUAN" -> {
-                    val intent = Intent(
-                        this,
-                        TrangChuChuQuanActivity::class.java
+            lifecycleScope.launch {
+                try {
+                    val taiKhoan = TaiKhoanRepository.dangNhap(
+                        taiKhoanNhap = taiKhoanNhap,
+                        matKhau = matKhau
                     )
 
-                    intent.flags =
-                        Intent.FLAG_ACTIVITY_NEW_TASK or
-                                Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    if (taiKhoan == null) {
+                        thongBao("Tài khoản hoặc mật khẩu không chính xác")
+                        return@launch
+                    }
 
-                    startActivity(intent)
-                }
+                    PhienDangNhap.luu(this@DangNhapActivity, taiKhoan)
 
-                "TAI_XE" -> {
-                    val intent = Intent(
-                        this,
-                        TrangChuActivity::class.java
+                    when (taiKhoan.vaiTro) {
+                        "CHU_QUAN" -> {
+                            moManHinh(TrangChuChuQuanActivity::class.java)
+                        }
+
+                        "TAI_XE" -> {
+                            moManHinh(TrangChuActivity::class.java)
+                        }
+
+                        "KHACH_HANG" -> {
+                            thongBao("Đăng nhập khách hàng thành công")
+                            // Sẽ kết nối màn hình khách hàng ở phần tiếp theo.
+                        }
+
+                        "ADMIN" -> {
+                            thongBao("Đăng nhập quản trị viên thành công")
+                            // Sẽ kết nối màn hình quản trị ở phần tiếp theo.
+                        }
+
+                        else -> {
+                            PhienDangNhap.dangXuat(this@DangNhapActivity)
+                            thongBao("Vai trò tài khoản không hợp lệ")
+                        }
+                    }
+
+                } catch (e: Exception) {
+                    thongBao(
+                        "Đăng nhập thất bại: ${e.message ?: "Lỗi kết nối"}"
                     )
-
-                    intent.flags =
-                        Intent.FLAG_ACTIVITY_NEW_TASK or
-                                Intent.FLAG_ACTIVITY_CLEAR_TASK
-
-                    startActivity(intent)
-                }
-
-                "KHACH_HANG" -> {
-                    Toast.makeText(
-                        this,
-                        "Đăng nhập thành công - Khách hàng",
-                        Toast.LENGTH_SHORT
-                    ).show()
-
-                    // Chờ tích hợp màn hình actor Khách hàng
-                }
-
-                else -> {
-                    Toast.makeText(
-                        this,
-                        "Role tài khoản không hợp lệ",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                } finally {
+                    binding.btnDangNhap.isEnabled = true
                 }
             }
         }
+    }
+
+    private fun moManHinh(manHinh: Class<*>) {
+        val intent = Intent(this, manHinh).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+
+        startActivity(intent)
     }
 
     private fun xuLyDangKy() {
@@ -122,5 +119,13 @@ class DangNhapActivity : AppCompatActivity() {
             )
             finish()
         }
+    }
+
+    private fun thongBao(noiDung: String) {
+        Toast.makeText(
+            this,
+            noiDung,
+            Toast.LENGTH_LONG
+        ).show()
     }
 }

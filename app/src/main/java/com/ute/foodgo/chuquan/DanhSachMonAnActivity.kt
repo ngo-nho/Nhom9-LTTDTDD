@@ -2,21 +2,23 @@
 package com.ute.foodgo.chuquan
 
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowManager
+import android.widget.CompoundButton
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ute.foodgo.R
 import com.ute.foodgo.databinding.ActivityDanhSachMonAnBinding
-import com.ute.foodgo.chuquan.TaiKhoanChuQuanActivity
 import com.ute.foodgo.databinding.ItemMonAnBinding
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -29,10 +31,12 @@ class DanhSachMonAnActivity : AppCompatActivity() {
 
     private lateinit var danhSachDanhMuc: List<Pair<TextView, String>>
 
+    private var taiDanhSachJob: Job? = null
+    private var dangTaiDanhSach = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Ẩn thanh trạng thái trên cùng
         window.setFlags(
             WindowManager.LayoutParams.FLAG_FULLSCREEN,
             WindowManager.LayoutParams.FLAG_FULLSCREEN
@@ -53,7 +57,7 @@ class DanhSachMonAnActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
 
-        if (::binding.isInitialized) {
+        if (::binding.isInitialized && !dangTaiDanhSach) {
             taiDanhSachMon()
         }
     }
@@ -65,7 +69,10 @@ class DanhSachMonAnActivity : AppCompatActivity() {
     }
 
     private fun moManHinhForm(maMon: String?) {
-        val intent = Intent(this, FormMonAnActivity::class.java)
+        val intent = Intent(
+            this,
+            FormMonAnActivity::class.java
+        )
 
         if (maMon != null) {
             intent.putExtra("MA_MON", maMon)
@@ -88,8 +95,35 @@ class DanhSachMonAnActivity : AppCompatActivity() {
     }
 
     private fun taiDanhSachMon() {
-        danhSachMon = MonAnRepository.layDanhSach(this)
-        capNhatDanhSachMon()
+
+        if (dangTaiDanhSach) return
+
+        taiDanhSachJob?.cancel()
+
+        taiDanhSachJob = lifecycleScope.launch {
+
+            dangTaiDanhSach = true
+
+            try {
+
+                val danhSachMoi = MonAnRepository.layDanhSach(
+                    this@DanhSachMonAnActivity
+                )
+
+                danhSachMon = danhSachMoi
+
+                capNhatDanhSachMon()
+
+            } catch (e: Exception) {
+
+                thongBao(
+                    "Không thể tải món ăn: ${e.message ?: "Lỗi kết nối"}"
+                )
+
+            } finally {
+                dangTaiDanhSach = false
+            }
+        }
     }
 
     private fun xuLyTimKiem() {
@@ -121,8 +155,11 @@ class DanhSachMonAnActivity : AppCompatActivity() {
 
     private fun xuLyLocDanhMuc() {
         danhSachDanhMuc.forEach { (nut, danhMuc) ->
+
             nut.setOnClickListener {
+
                 danhMucDangChon = danhMuc
+
                 capNhatTrangThaiDanhMuc()
                 capNhatDanhSachMon()
             }
@@ -131,6 +168,7 @@ class DanhSachMonAnActivity : AppCompatActivity() {
 
     private fun capNhatTrangThaiDanhMuc() {
         danhSachDanhMuc.forEach { (nut, danhMuc) ->
+
             val dangChon = danhMuc == danhMucDangChon
 
             nut.setBackgroundResource(
@@ -163,19 +201,47 @@ class DanhSachMonAnActivity : AppCompatActivity() {
     }
 
     private fun capNhatDanhSachMon() {
+
         binding.layoutDanhSachMon.removeAllViews()
 
         val tuKhoa = binding.edtTimMon.text.toString().trim()
 
         val ketQua = danhSachMon.filter { mon ->
+
             val dungTuKhoa = mon.tenMon.contains(
                 tuKhoa,
                 ignoreCase = true
             )
 
-            val dungDanhMuc =
-                danhMucDangChon == "Tất cả" ||
-                        mon.danhMuc == danhMucDangChon
+            val dungDanhMuc = when (danhMucDangChon) {
+
+                "Tất cả" -> true
+
+                "Cơm" ->
+                    mon.danhMuc == "Cơm" ||
+                            mon.tenMon.contains("Cơm", true)
+
+                "Bún" ->
+                    mon.danhMuc == "Bún" ||
+                            mon.tenMon.contains("Bún", true)
+
+                "Phở" ->
+                    mon.danhMuc == "Phở" ||
+                            mon.tenMon.contains("Phở", true)
+
+                "Pizza" ->
+                    mon.danhMuc == "Pizza" ||
+                            mon.tenMon.contains("Pizza", true)
+
+                "Đồ uống" ->
+                    mon.danhMuc == "Đồ uống" ||
+                            listOf("trà", "nước", "cà phê", "sinh tố")
+                                .any {
+                                    mon.tenMon.contains(it, true)
+                                }
+
+                else -> mon.danhMuc == danhMucDangChon
+            }
 
             dungTuKhoa && dungDanhMuc
         }
@@ -189,6 +255,7 @@ class DanhSachMonAnActivity : AppCompatActivity() {
     }
 
     private fun themTheMon(mon: MonAn) {
+
         val itemBinding = ItemMonAnBinding.inflate(
             LayoutInflater.from(this),
             binding.layoutDanhSachMon,
@@ -196,17 +263,25 @@ class DanhSachMonAnActivity : AppCompatActivity() {
         )
 
         with(itemBinding) {
+
             tvTenMon.text = mon.tenMon
             tvGiaMon.text = dinhDangTien(mon.gia)
 
-            if (mon.anhUri.isNotEmpty()) {
-                try {
-                    imgAnhMon.setImageURI(Uri.parse(mon.anhUri))
-                } catch (_: Exception) {
-                    hienThiAnhMacDinh(mon, imgAnhMon)
+            // Hiển thị ảnh mặc định trong lúc chờ tải ảnh Supabase.
+            hienThiAnhMacDinh(mon, imgAnhMon)
+
+            // Tải ảnh thật từ Supabase Storage.
+            val anhUrl = mon.anhUri.trim()
+
+            if (anhUrl.startsWith("https://") ||
+                anhUrl.startsWith("http://")
+            ) {
+                lifecycleScope.launch {
+                    MonAnImageLoader.hienThi(
+                        imgAnhMon,
+                        anhUrl
+                    )
                 }
-            } else {
-                hienThiAnhMacDinh(mon, imgAnhMon)
             }
 
             swConMon.setOnCheckedChangeListener(null)
@@ -226,39 +301,13 @@ class DanhSachMonAnActivity : AppCompatActivity() {
             )
 
             swConMon.setOnCheckedChangeListener { _, checked ->
-                val thanhCong = MonAnRepository.capNhatTrangThai(
-                    this@DanhSachMonAnActivity,
-                    mon.maMon,
-                    checked
+
+                capNhatTrangThaiMon(
+                    mon,
+                    checked,
+                    swConMon,
+                    tvTrangThai
                 )
-
-                if (thanhCong) {
-                    mon.conMon = checked
-
-                    tvTrangThai.text =
-                        if (checked) "Còn món" else "Hết món"
-
-                    tvTrangThai.setTextColor(
-                        getColor(
-                            if (checked) {
-                                R.color.green_foodgo
-                            } else {
-                                R.color.gray_foodgo
-                            }
-                        )
-                    )
-
-                    thongBao(
-                        if (checked) {
-                            "Đã mở bán món ăn"
-                        } else {
-                            "Đã chuyển món sang hết món"
-                        }
-                    )
-                } else {
-                    swConMon.isChecked = !checked
-                    thongBao("Không thể cập nhật trạng thái món ăn")
-                }
             }
 
             btnSua.setOnClickListener {
@@ -273,15 +322,79 @@ class DanhSachMonAnActivity : AppCompatActivity() {
         binding.layoutDanhSachMon.addView(itemBinding.root)
     }
 
+    private fun capNhatTrangThaiMon(
+        mon: MonAn,
+        checked: Boolean,
+        switch: CompoundButton,
+        label: TextView
+    ) {
+
+        switch.isEnabled = false
+
+        lifecycleScope.launch {
+
+            try {
+
+                MonAnRepository.capNhatTrangThai(
+                    this@DanhSachMonAnActivity,
+                    mon.maMon,
+                    checked
+                )
+
+                mon.conMon = checked
+
+                label.text =
+                    if (checked) "Còn món" else "Hết món"
+
+                label.setTextColor(
+                    getColor(
+                        if (checked) {
+                            R.color.green_foodgo
+                        } else {
+                            R.color.gray_foodgo
+                        }
+                    )
+                )
+
+            } catch (e: Exception) {
+
+                switch.setOnCheckedChangeListener(null)
+                switch.isChecked = !checked
+
+                switch.setOnCheckedChangeListener { _, value ->
+                    capNhatTrangThaiMon(
+                        mon,
+                        value,
+                        switch,
+                        label
+                    )
+                }
+
+                thongBao(
+                    "Không thể cập nhật trạng thái: ${e.message}"
+                )
+
+            } finally {
+                switch.isEnabled = true
+            }
+        }
+    }
+
     private fun hienThiAnhMacDinh(
         mon: MonAn,
         imgAnhMon: ImageView
     ) {
+
         val anh = when (mon.tenMon) {
+
             "Cơm Tấm Sườn Nướng" -> R.drawable.com_tam
+
             "Phở Bò Gân" -> R.drawable.pho_bo
+
             "Bún Chả" -> R.drawable.bun_cha
+
             "Trà Đào" -> R.drawable.tra_dao
+
             else -> android.R.drawable.ic_menu_gallery
         }
 
@@ -289,6 +402,7 @@ class DanhSachMonAnActivity : AppCompatActivity() {
     }
 
     private fun hienThiXacNhanXoa(mon: MonAn) {
+
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle("Xóa món ăn")
             .setMessage(
@@ -300,6 +414,7 @@ class DanhSachMonAnActivity : AppCompatActivity() {
             .create()
 
         dialog.setOnShowListener {
+
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setTextColor(getColor(android.R.color.holo_red_dark))
 
@@ -308,23 +423,41 @@ class DanhSachMonAnActivity : AppCompatActivity() {
 
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setOnClickListener {
-                    val thanhCong = MonAnRepository.xoaMon(
-                        this,
-                        mon.maMon
-                    )
 
-                    if (thanhCong) {
-                        danhSachMon.removeAll {
-                            it.maMon == mon.maMon
+                    dialog.getButton(
+                        AlertDialog.BUTTON_POSITIVE
+                    ).isEnabled = false
+
+                    lifecycleScope.launch {
+
+                        try {
+
+                            MonAnRepository.xoaMon(
+                                this@DanhSachMonAnActivity,
+                                mon.maMon
+                            )
+
+                            danhSachMon.removeAll {
+                                it.maMon == mon.maMon
+                            }
+
+                            capNhatDanhSachMon()
+
+                            thongBao("Đã xóa món ăn")
+
+                            dialog.dismiss()
+
+                        } catch (e: Exception) {
+
+                            dialog.getButton(
+                                AlertDialog.BUTTON_POSITIVE
+                            ).isEnabled = true
+
+                            thongBao(
+                                "Không thể xóa món: ${e.message}"
+                            )
                         }
-
-                        capNhatDanhSachMon()
-                        thongBao("Đã xóa món ăn")
-                    } else {
-                        thongBao("Không thể xóa món ăn")
                     }
-
-                    dialog.dismiss()
                 }
         }
 
@@ -338,29 +471,44 @@ class DanhSachMonAnActivity : AppCompatActivity() {
     }
 
     private fun xuLyDieuHuong() {
+
         binding.navTongQuan.setOnClickListener {
+
             startActivity(
-                Intent(this, TrangChuChuQuanActivity::class.java)
+                Intent(
+                    this,
+                    TrangChuChuQuanActivity::class.java
+                )
             )
+
             finish()
         }
 
         binding.navDonHang.setOnClickListener {
+
             startActivity(
-                Intent(this, QuanLyDonHangActivity::class.java)
+                Intent(
+                    this,
+                    QuanLyDonHangActivity::class.java
+                )
             )
+
             finish()
         }
 
         binding.navMonAn.setOnClickListener {
-            // Đang ở màn hình Món ăn
+            // Đang ở màn hình Món ăn.
         }
 
         binding.navTaiKhoan.setOnClickListener {
-            thongBao("Chức năng tài khoản sẽ triển khai sau")
-        }
-        binding.navTaiKhoan.setOnClickListener {
-            startActivity(Intent(this, TaiKhoanChuQuanActivity::class.java))
+
+            startActivity(
+                Intent(
+                    this,
+                    TaiKhoanChuQuanActivity::class.java
+                )
+            )
+
             finish()
         }
     }

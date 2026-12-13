@@ -46,9 +46,7 @@ android {
             }
         }
     }
-    buildFeatures {
-        viewBinding = true
-    }
+
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_11
@@ -71,4 +69,7 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.supabase.storage)
+
 }

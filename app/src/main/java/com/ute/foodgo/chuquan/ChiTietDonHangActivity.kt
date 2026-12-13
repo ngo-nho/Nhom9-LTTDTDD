@@ -1,4 +1,3 @@
-
 package com.ute.foodgo.chuquan
 
 import android.content.Intent
@@ -30,6 +29,10 @@ class ChiTietDonHangActivity : AppCompatActivity() {
 
     private val xanh = "#16A34A"
     private val xam = "#667085"
+    private var phuongThucGiao = "HOA_TOC"
+    private var laChuyenGhep = false
+    private var khongLayNhua = false
+    private var diemEcoCong = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,13 +49,18 @@ class ChiTietDonHangActivity : AppCompatActivity() {
 
         donGia = intent.getLongArrayExtra("donGia") ?: longArrayOf()
 
-        // Đọc trạng thái mới nhất từ Repository
-        donHangHienTai = DonHangRepository
-            .layDanhSach(this)
-            .find { it.maDon == maDon }
+        // Danh sách và chi tiết đã được tải từ Supabase ở màn hình trước.
+        trangThai = intent.getStringExtra("trangThai") ?: DonHang.CHO_XAC_NHAN
 
-        trangThai = donHangHienTai?.trangThai
-            ?: DonHang.CHO_XAC_NHAN
+        phuongThucGiao =
+            intent.getStringExtra("phuongThucGiao") ?: "HOA_TOC"
+        laChuyenGhep = intent.getBooleanExtra("laChuyenGhep", false)
+
+        khongLayNhua =
+            intent.getBooleanExtra("khongLayNhua", false)
+
+        diemEcoCong =
+            intent.getIntExtra("diemEcoCong", 0)
 
         hienThiGiaoDien()
     }
@@ -89,7 +97,7 @@ class ChiTietDonHangActivity : AppCompatActivity() {
         }
 
         thongTinQuan.addView(
-            taoText("Quán Ăn Ngon", 14, true, "#111827")
+            taoText(intent.getStringExtra("tenQuan") ?: "Quán của bạn", 14, true, "#111827")
         )
 
         thongTinQuan.addView(
@@ -207,10 +215,6 @@ class ChiTietDonHangActivity : AppCompatActivity() {
             )
         )
 
-        dongMaDon.addView(
-            taoNhan(nhanTrangThai, "#DBEAFE", "#2563EB")
-        )
-
         theThongTin.addView(dongMaDon)
 
         theThongTin.addView(
@@ -250,6 +254,7 @@ class ChiTietDonHangActivity : AppCompatActivity() {
         )
 
         noiDung.addView(theThongTin)
+        noiDung.addView(taoTheGiaoHangXanh())
 
         // DANH SÁCH MÓN
         val theMon = taoThe()
@@ -292,6 +297,8 @@ class ChiTietDonHangActivity : AppCompatActivity() {
 
             theMon.addView(dongMon)
         }
+
+        tongTien = intent.getLongExtra("tongTien", tongTien)
 
         val ghiChu = intent.getStringExtra("ghiChu") ?: ""
 
@@ -672,4 +679,136 @@ class ChiTietDonHangActivity : AppCompatActivity() {
     private fun dp(giaTri: Int): Int {
         return (giaTri * resources.displayMetrics.density).toInt()
     }
+    private fun taoTheGiaoHangXanh(): LinearLayout {
+
+        val the = taoThe()
+
+        the.addView(
+            taoText("Thông tin giao hàng", 13, true, "#101828")
+        )
+
+        // PHƯƠNG THỨC GIAO HÀNG
+        val giaoTietKiem = phuongThucGiao == "TIET_KIEM_GHEP"
+
+        val mauNen = if (giaoTietKiem) "#EFF6FF" else "#FFF7ED"
+        val mauChu = if (giaoTietKiem) "#2563EB" else "#C2410C"
+
+        val dongGiao = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            background = taoNen(mauNen, mauNen, 10)
+        }
+
+        dongGiao.addView(
+            taoText("🚚", 19, false, mauChu)
+        )
+
+        val thongTinGiao = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), 0, 0, 0)
+        }
+
+        thongTinGiao.addView(
+            taoText(
+                if (giaoTietKiem) "Giao tiết kiệm"
+                else "Giao hỏa tốc",
+                11,
+                true,
+                mauChu
+            )
+        )
+
+        thongTinGiao.addView(
+            taoText(
+                if (giaoTietKiem) "Ưu tiên giao tiết kiệm"
+                else "Ưu tiên giao hàng nhanh",
+                9,
+                false,
+                xam
+            )
+        )
+
+        dongGiao.addView(
+            thongTinGiao,
+            LinearLayout.LayoutParams(0, -2, 1f)
+        )
+
+        the.addView(dongGiao)
+
+        if (laChuyenGhep) {
+            the.addView(
+                taoText("Đơn ghép · Thuộc chuyến giao ghép", 10, true, "#6D28D9")
+            )
+        }
+
+        // ĐƠN HÀNG XANH
+        val dongXanh = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            background = taoNen(
+                if (khongLayNhua) "#ECFDF3" else "#F9FAFB",
+                if (khongLayNhua) "#BBF7D0" else "#EAECF0",
+                10
+            )
+        }
+
+        dongXanh.addView(
+            taoText("🌿", 20, false, xanh)
+        )
+
+        val thongTinXanh = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), 0, 0, 0)
+        }
+
+        thongTinXanh.addView(
+            taoText(
+                if (khongLayNhua) {
+                    "Đơn hàng xanh"
+                } else {
+                    "Đơn hàng thông thường"
+                },
+                11,
+                true,
+                if (khongLayNhua) xanh else xam
+            )
+        )
+
+        thongTinXanh.addView(
+            taoText(
+                if (khongLayNhua) {
+                    "Không lấy dụng cụ nhựa ăn uống"
+                } else {
+                    "Khách không chọn đơn hàng xanh"
+                },
+                9,
+                false,
+                xam
+            )
+        )
+
+        dongXanh.addView(
+            thongTinXanh,
+            LinearLayout.LayoutParams(0, -2, 1f)
+        )
+
+        the.addView(dongXanh)
+
+        // ĐIỂM ECO
+        if (khongLayNhua && diemEcoCong > 0) {
+            the.addView(
+                taoText(
+                    "🌱 Điểm Eco cộng cho khách: +$diemEcoCong điểm",
+                    10,
+                    true,
+                    xanh
+                )
+            )
+        }
+
+        return the
+    }
 }
+

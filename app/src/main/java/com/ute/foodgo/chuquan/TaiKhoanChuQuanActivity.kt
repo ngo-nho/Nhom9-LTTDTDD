@@ -7,6 +7,11 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import com.ute.foodgo.R
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import com.ute.foodgo.common.PhienDangNhap
+import com.ute.foodgo.common.TaiKhoanRepository
+import com.ute.foodgo.data.repository.QuanAnRepository
 import com.ute.foodgo.common.DangNhapActivity
 import com.ute.foodgo.databinding.ActivityTaiKhoanChuQuanBinding
 
@@ -18,9 +23,6 @@ class TaiKhoanChuQuanActivity : AppCompatActivity() {
         getSharedPreferences("FoodGo_Quan", MODE_PRIVATE)
     }
 
-    private val taiKhoanPreferences by lazy {
-        getSharedPreferences("FoodGo_TaiKhoan", MODE_PRIVATE)
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,14 +35,22 @@ class TaiKhoanChuQuanActivity : AppCompatActivity() {
     }
 
     private fun hienThiThongTin() {
-        binding.tvTenChuQuan.text =
-            preferences.getString("tenQuan", "Quán Ăn Ngon")
-
-        binding.tvSoDienThoai.text =
-            preferences.getString("soDienThoai", "Chưa cập nhật")
-
-        binding.tvDiaChi.text =
-            preferences.getString("diaChi", "Chưa cập nhật")
+        lifecycleScope.launch {
+            try {
+                val taiKhoan = PhienDangNhap.layTaiKhoanHienTai(this@TaiKhoanChuQuanActivity)
+                    ?: error("Phiên đăng nhập đã hết hạn")
+                val quanId = preferences.getString("quan_dang_chon", null)
+                val quan = if (quanId.isNullOrBlank()) null else QuanAnRepository.getById(quanId)
+                if (quan != null) check(quan.chuQuanId == taiKhoan.id) { "Quán không thuộc tài khoản hiện tại" }
+                binding.tvTenChuQuan.text = quan?.tenQuan ?: taiKhoan.hoTen
+                binding.tvSoDienThoai.text = quan?.soDienThoai?.takeIf { it.isNotBlank() }
+                    ?: taiKhoan.soDienThoai
+                binding.tvDiaChi.text = quan?.diaChi?.takeIf { it.isNotBlank() }
+                    ?: taiKhoan.diaChi
+            } catch (e: Exception) {
+                thongBao("Không thể tải thông tin tài khoản: ${e.message}")
+            }
+        }
     }
 
     private fun xuLySuKien() {
@@ -133,41 +143,32 @@ class TaiKhoanChuQuanActivity : AppCompatActivity() {
                             val xacNhan =
                                 edtXacNhan.text.toString()
 
-                            val matKhauHienTai =
-                                taiKhoanPreferences.getString(
-                                    "matKhau",
-                                    ""
-                                ) ?: ""
-
                             when {
-                                matKhauCu.isEmpty() ||
-                                        matKhauMoi.isEmpty() ||
-                                        xacNhan.isEmpty() -> {
+                                matKhauCu.isEmpty() || matKhauMoi.isEmpty() || xacNhan.isEmpty() -> {
                                     thongBao("Vui lòng nhập đầy đủ thông tin")
                                 }
-
-                                matKhauCu != matKhauHienTai -> {
-                                    edtMatKhauCu.error =
-                                        "Mật khẩu hiện tại không đúng"
-                                }
-
                                 matKhauMoi.length < 6 -> {
-                                    edtMatKhauMoi.error =
-                                        "Mật khẩu phải có ít nhất 6 ký tự"
+                                    edtMatKhauMoi.error = "Mật khẩu phải có ít nhất 6 ký tự"
                                 }
-
                                 matKhauMoi != xacNhan -> {
-                                    edtXacNhan.error =
-                                        "Mật khẩu xác nhận không khớp"
+                                    edtXacNhan.error = "Mật khẩu xác nhận không khớp"
                                 }
-
                                 else -> {
-                                    taiKhoanPreferences.edit()
-                                        .putString("matKhau", matKhauMoi)
-                                        .apply()
-
-                                    thongBao("Đổi mật khẩu thành công")
-                                    dialog.dismiss()
+                                    val taiKhoan = PhienDangNhap.layTaiKhoanHienTai(this@TaiKhoanChuQuanActivity)
+                                    if (taiKhoan == null) {
+                                        thongBao("Phiên đăng nhập đã hết hạn")
+                                        dialog.dismiss()
+                                    } else {
+                                        lifecycleScope.launch {
+                                            try {
+                                                TaiKhoanRepository.capNhatMatKhau(taiKhoan.id, matKhauCu, matKhauMoi)
+                                                thongBao("Đổi mật khẩu thành công")
+                                                dialog.dismiss()
+                                            } catch (e: Exception) {
+                                                edtMatKhauCu.error = e.message ?: "Không thể đổi mật khẩu"
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -228,6 +229,7 @@ class TaiKhoanChuQuanActivity : AppCompatActivity() {
             .setMessage("Bạn có chắc chắn muốn đăng xuất khỏi FoodGo?")
             .setNegativeButton("Hủy", null)
             .setPositiveButton("Đăng xuất") { _, _ ->
+                PhienDangNhap.dangXuat(this)
                 val intent = Intent(
                     this,
                     DangNhapActivity::class.java
