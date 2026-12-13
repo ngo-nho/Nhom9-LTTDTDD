@@ -4,9 +4,11 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import com.ute.foodgo.admin.DashboardAdminActivity
 import com.ute.foodgo.chuquan.TrangChuChuQuanActivity
-import com.ute.foodgo.driver.TrangChuActivity
+import com.ute.foodgo.customer.TrangChuActivity as CustomerTrangChuActivity
 import com.ute.foodgo.databinding.ActivityDangNhapBinding
+import com.ute.foodgo.driver.TrangChuActivity as DriverTrangChuActivity
 
 class DangNhapActivity : AppCompatActivity() {
 
@@ -18,10 +20,11 @@ class DangNhapActivity : AppCompatActivity() {
         binding = ActivityDangNhapBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // Nhận thông tin từ màn hình đăng ký
-        binding.edtTaiKhoan.setText(
-            intent.getStringExtra("tai_khoan_dang_ky") ?: ""
-        )
+        // Nhận thông tin tài khoản vừa tạo từ màn hình đăng ký
+        val taiKhoanTuDangKy = intent.getStringExtra("tai_khoan_dang_ky")
+        if (!taiKhoanTuDangKy.isNullOrBlank()) {
+            binding.edtTaiKhoan.setText(taiKhoanTuDangKy)
+        }
 
         xuLyDangNhap()
         xuLyDangKy()
@@ -65,52 +68,37 @@ class DangNhapActivity : AppCompatActivity() {
             // Lưu phiên đăng nhập
             PhienDangNhap.luu(this, taiKhoan)
 
-            // Điều hướng theo vai trò
-            when (taiKhoan.vaiTro) {
+            // Chuẩn hóa tên vai trò để tránh lệch chữ hoa/thường hoặc khoảng trắng
+            val vaiTroChuan = taiKhoan.vaiTro.trim().uppercase()
 
-                "CHU_QUAN" -> {
-                    val intent = Intent(
-                        this,
-                        TrangChuChuQuanActivity::class.java
-                    )
+            val dichActivity: Class<*>? = when (vaiTroChuan) {
+                "KHACH_HANG", "CUSTOMER", "USER" ->
+                    CustomerTrangChuActivity::class.java
 
-                    intent.flags =
-                        Intent.FLAG_ACTIVITY_NEW_TASK or
-                                Intent.FLAG_ACTIVITY_CLEAR_TASK
+                "CHU_QUAN", "OWNER", "SHOP_OWNER", "MERCHANT" ->
+                    TrangChuChuQuanActivity::class.java
 
-                    startActivity(intent)
+                "TAI_XE", "DRIVER", "SHIPPER" ->
+                    DriverTrangChuActivity::class.java
+
+                "ADMIN", "QUAN_TRI" ->
+                    DashboardAdminActivity::class.java
+
+                else -> null
+            }
+
+            if (dichActivity != null) {
+                val intent = Intent(this, dichActivity).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                            Intent.FLAG_ACTIVITY_CLEAR_TASK
                 }
-
-                "TAI_XE" -> {
-                    val intent = Intent(
-                        this,
-                        TrangChuActivity::class.java
-                    )
-
-                    intent.flags =
-                        Intent.FLAG_ACTIVITY_NEW_TASK or
-                                Intent.FLAG_ACTIVITY_CLEAR_TASK
-
-                    startActivity(intent)
-                }
-
-                "KHACH_HANG" -> {
-                    Toast.makeText(
-                        this,
-                        "Đăng nhập thành công - Khách hàng",
-                        Toast.LENGTH_SHORT
-                    ).show()
-
-                    // Chờ tích hợp màn hình actor Khách hàng
-                }
-
-                else -> {
-                    Toast.makeText(
-                        this,
-                        "Role tài khoản không hợp lệ",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
+                startActivity(intent)
+            } else {
+                Toast.makeText(
+                    this,
+                    "Role tài khoản không hợp lệ: ${taiKhoan.vaiTro}",
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         }
     }

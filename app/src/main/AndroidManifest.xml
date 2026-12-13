@@ -26,10 +26,13 @@
             android:name=".common.DangKyActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
 
-            android:name=".MainActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
+        <!-- ==================== CUSTOMER ==================== -->
 
         <activity
             android:name=".customer.TrangChuActivity"
@@ -76,18 +79,21 @@
         <activity
             android:name=".customer.DoiUuDaiThanhCongActivity"
             android:exported="false" />
-        <activity android:name=".admin.QuanLyTaiKhoanActivity" android:exported="false" />
-        <activity android:name=".admin.TaiXeBanDoActivity" android:exported="false" />
-        <activity android:name=".admin.DieuPhoiActivity" android:exported="false" />
+
+        <!-- ==================== ADMIN ==================== -->
+
+        <activity
+            android:name=".admin.QuanLyTaiKhoanActivity"
+            android:exported="false" />
+        <activity
+            android:name=".admin.TaiXeBanDoActivity"
+            android:exported="false" />
+        <activity
+            android:name=".admin.DieuPhoiActivity"
+            android:exported="false" />
         <activity
             android:name=".admin.DashboardAdminActivity"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-
-        </activity>
+            android:exported="false" />
 
         <!-- ==================== COMMON ==================== -->
 
