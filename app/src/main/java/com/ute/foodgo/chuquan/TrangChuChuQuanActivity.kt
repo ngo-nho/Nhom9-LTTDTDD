@@ -5,6 +5,8 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.View
+import android.widget.EditText
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -17,7 +19,8 @@ import com.ute.foodgo.databinding.ActivityTrangChuChuQuanBinding
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
-import android.widget.Toast
+import android.widget.RadioGroup
+
 class TrangChuChuQuanActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityTrangChuChuQuanBinding
@@ -44,7 +47,6 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
 
         xuLyDieuHuong()
 
-        // Nhấn tên quán để chọn quán khác
         binding.tvTenQuan.setOnClickListener {
             hienThiDanhSachChonQuan()
         }
@@ -58,7 +60,7 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
         }
     }
 
-    // TẢI DANH SÁCH QUÁN CỦA CHỦ QUÁN
+    // TẢI DỮ LIỆU QUÁN CỦA CHỦ QUÁN
     private fun taiDuLieuQuan() {
 
         val taiKhoan = PhienDangNhap.layTaiKhoanHienTai(this)
@@ -68,11 +70,15 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
             return
         }
 
-        binding.tvLoiChaoChuQuan.text = "Xin chào, ${taiKhoan.hoTen} 👋"
+        binding.tvLoiChaoChuQuan.text =
+            "Xin chào, ${taiKhoan.hoTen} 👋"
+
         capNhatSoThongBao(taiKhoan.id)
+
         lifecycleScope.launch {
             try {
-                danhSachQuan = QuanAnRepository.getByChuQuanId(taiKhoan.id)
+                danhSachQuan =
+                    QuanAnRepository.getByChuQuanId(taiKhoan.id)
 
                 if (danhSachQuan.isEmpty()) {
                     quanAnHienTai = null
@@ -80,14 +86,13 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
                     return@launch
                 }
 
-                // Khôi phục quán đã chọn trước đó
-                val idQuanDaLuu = prefs.getString(KEY_QUAN_DANG_CHON, null)
+                val idQuanDaLuu =
+                    prefs.getString(KEY_QUAN_DANG_CHON, null)
 
                 quanAnHienTai = danhSachQuan.firstOrNull {
                     it.id == idQuanDaLuu
                 } ?: danhSachQuan.first()
 
-                // Lưu lại ID quán đang chọn
                 prefs.edit()
                     .putString(KEY_QUAN_DANG_CHON, quanAnHienTai!!.id)
                     .putString("tenQuan", quanAnHienTai!!.tenQuan)
@@ -108,7 +113,7 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
         }
     }
 
-    // HIỂN THỊ DANH SÁCH QUÁN ĐỂ LỰA CHỌN
+    // CHỌN QUÁN ĂN
     private fun hienThiDanhSachChonQuan() {
 
         if (danhSachQuan.isEmpty()) {
@@ -136,7 +141,6 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
                 quanAnHienTai = quanDuocChon
                 dangMoCua = quanDuocChon.dangMoCua
 
-                // Lưu lựa chọn để lần sau mở lại
                 prefs.edit()
                     .putString(KEY_QUAN_DANG_CHON, quanDuocChon.id)
                     .putString("tenQuan", quanDuocChon.tenQuan)
@@ -211,131 +215,231 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
                 )
             )
 
-        binding.tvXemTatCa.text = if (danhSachDonCho.isNotEmpty()) "Xem tất cả" else "Chưa có đơn mới"
-        binding.tvXemTatCa.isEnabled = danhSachDonCho.isNotEmpty()
+        binding.tvXemTatCa.text =
+            if (danhSachDonCho.isNotEmpty()) "Xem tất cả"
+            else "Chưa có đơn mới"
+
+        binding.tvXemTatCa.isEnabled =
+            danhSachDonCho.isNotEmpty()
 
         xuLyTrangThaiQuan()
     }
 
+    // CẬP NHẬT SỐ LƯỢNG THÔNG BÁO CHƯA ĐỌC
     private fun capNhatSoThongBao(taiKhoanId: String) {
+
         lifecycleScope.launch {
             try {
-                val soLuong = ThongBaoRepository.getChuaDoc(taiKhoanId).size
-                binding.tvSoThongBao.text = if (soLuong > 9) "9+" else soLuong.toString()
-                binding.tvSoThongBao.visibility = if (soLuong > 0) View.VISIBLE else View.GONE
-            } catch (_: Exception) {
+                val soLuong =
+                    ThongBaoRepository.getChuaDoc(taiKhoanId).size
+
+                binding.tvSoThongBao.text =
+                    if (soLuong > 9) "9+" else soLuong.toString()
+
+                binding.tvSoThongBao.visibility =
+                    if (soLuong > 0) View.VISIBLE else View.GONE
+
+            } catch (e: Exception) {
                 binding.tvSoThongBao.visibility = View.GONE
             }
         }
     }
 
-    private fun hienThiThongBaoQuan() {
-        lifecycleScope.launch {
-            try {
-                val taiKhoan = PhienDangNhap.layTaiKhoanHienTai(this@TrangChuChuQuanActivity)
-                    ?: error("Phiên đăng nhập đã hết hạn")
-                val thongBaos = ThongBaoRepository.getByTaiKhoanId(taiKhoan.id)
-                    .sortedByDescending { it.taoLuc }
-                val chuaDoc = thongBaos.count { !it.daDoc }
-                binding.tvSoThongBao.text = if (chuaDoc > 9) "9+" else chuaDoc.toString()
-                binding.tvSoThongBao.visibility = if (chuaDoc > 0) View.VISIBLE else View.GONE
-                val noiDung = if (thongBaos.isEmpty()) "Bạn chưa có thông báo." else
-                    thongBaos.take(20).joinToString("\n\n") {
-                        "${it.tieuDe.ifBlank { it.loai }}\n${it.noiDung}"
-                    }
-                AlertDialog.Builder(this@TrangChuChuQuanActivity)
-                    .setTitle("Thông báo của quán")
-                    .setMessage(noiDung)
-                    .setPositiveButton("Đánh dấu đã đọc") { _, _ ->
-                        lifecycleScope.launch {
-                            try {
-                                ThongBaoRepository.danhDauTatCaDaDoc(taiKhoan.id)
-                                binding.tvSoThongBao.visibility = View.GONE
-                            } catch (e: Exception) { thongBao("Không thể cập nhật thông báo: ${e.message}") }
-                        }
-                    }
-                    .setNegativeButton("Đóng", null)
-                    .show()
-            } catch (e: Exception) {
-                thongBao("Không thể tải thông báo: ${e.message}")
-            }
-        }
-    }
-
+    // TẢI TẤT CẢ ĐƠN HÀNG CHỜ XÁC NHẬN
     private fun taiDonChoTrangChu() {
         lifecycleScope.launch {
             try {
-                danhSachDonCho = DonHangRepository.layDanhSach(this@TrangChuChuQuanActivity)
-                    .filter { it.trangThai == DonHang.CHO_XAC_NHAN }
-                    .take(2)
+                danhSachDonCho = DonHangRepository
+                    .layDanhSach(this@TrangChuChuQuanActivity)
+                    .filter {
+                        it.trangThai == DonHang.CHO_XAC_NHAN
+                    }
+                    .sortedByDescending { it.ngayDat }
+
                 hienThiDonChoTrangChu()
+
             } catch (e: Exception) {
                 danhSachDonCho = emptyList()
+
+                binding.tvDonMoi.text = "0"
                 binding.cardDonHang1.visibility = View.GONE
                 binding.cardDonHang2.visibility = View.GONE
+
+                thongBao("Không tải được đơn hàng: ${e.message}")
             }
         }
     }
 
+    // HIỂN THỊ ĐƠN HÀNG TRÊN TRANG CHỦ
     private fun hienThiDonChoTrangChu() {
+
+        // Tổng số đơn chờ xác nhận
+        binding.tvDonMoi.text = danhSachDonCho.size.toString()
+
+        // Chỉ hiển thị tối đa 2 đơn trên trang chủ
         val don1 = danhSachDonCho.getOrNull(0)
         val don2 = danhSachDonCho.getOrNull(1)
-        binding.cardDonHang1.visibility = if (don1 == null) View.GONE else View.VISIBLE
-        binding.cardDonHang2.visibility = if (don2 == null) View.GONE else View.VISIBLE
-        binding.tvXemTatCa.text = if (danhSachDonCho.isEmpty()) "Chưa có đơn mới" else "Xem tất cả"
-        binding.tvXemTatCa.isEnabled = danhSachDonCho.isNotEmpty()
+
+        binding.cardDonHang1.visibility =
+            if (don1 == null) View.GONE else View.VISIBLE
+
+        binding.cardDonHang2.visibility =
+            if (don2 == null) View.GONE else View.VISIBLE
+
+        binding.tvXemTatCa.text =
+            if (danhSachDonCho.isEmpty()) "Chưa có đơn mới"
+            else "Xem tất cả"
+
+        binding.tvXemTatCa.isEnabled =
+            danhSachDonCho.isNotEmpty()
+
         don1?.let {
             binding.tvMaDon1.text = "#${it.maDon}"
             binding.tvThoiGianDon1.text = "◷ ${it.thoiGian}"
             binding.tvTenKhachDon1.text = "♙  ${it.tenKhach}"
-            binding.tvMonDon1.text = "▣  ${it.danhSachMon.joinToString(", ") { mon -> "${mon.tenMon} ×${mon.soLuong}" }}"
-            binding.tvTongTienDon1.text = "▤  ${NumberFormat.getNumberInstance(Locale("vi", "VN")).format(it.tongTien)}đ"
+
+            binding.tvMonDon1.text =
+                "▣  ${it.danhSachMon.joinToString(", ") { mon ->
+                    "${mon.tenMon} ×${mon.soLuong}"
+                }}"
+
+            binding.tvTongTienDon1.text =
+                "▤  ${NumberFormat.getNumberInstance(Locale("vi", "VN")).format(it.tongTien)}đ"
         }
+
         don2?.let {
             binding.tvMaDon2.text = "#${it.maDon}"
             binding.tvThoiGianDon2.text = "◷ ${it.thoiGian}"
             binding.tvTenKhachDon2.text = "♙  ${it.tenKhach}"
-            binding.tvMonDon2.text = "▣  ${it.danhSachMon.joinToString(", ") { mon -> "${mon.tenMon} ×${mon.soLuong}" }}"
-            binding.tvTongTienDon2.text = "▤  ${NumberFormat.getNumberInstance(Locale("vi", "VN")).format(it.tongTien)}đ"
+
+            binding.tvMonDon2.text =
+                "▣  ${it.danhSachMon.joinToString(", ") { mon ->
+                    "${mon.tenMon} ×${mon.soLuong}"
+                }}"
+
+            binding.tvTongTienDon2.text =
+                "▤  ${NumberFormat.getNumberInstance(Locale("vi", "VN")).format(it.tongTien)}đ"
         }
     }
 
+    // TỪ CHỐI ĐƠN HÀNG
     private fun tuChoiDonTrangChu(viTri: Int) {
+
         val don = danhSachDonCho.getOrNull(viTri) ?: return
-        val input = android.widget.EditText(this).apply { hint = "Nhập lý do từ chối" }
-        AlertDialog.Builder(this)
-            .setTitle("Từ chối đơn #${don.maDon}")
-            .setMessage("Vui lòng nhập lý do để thông báo cho khách hàng.")
-            .setView(input)
-            .setNegativeButton("Hủy", null)
-            .setPositiveButton("Xác nhận") { _, _ ->
-                val lyDo = input.text.toString().trim()
-                if (lyDo.isBlank()) {
-                    thongBao("Vui lòng nhập lý do từ chối")
-                    return@setPositiveButton
+
+        val dialogView = layoutInflater.inflate(
+            R.layout.dialog_tu_choi_don,
+            null
+        )
+
+        val radioGroup =
+            dialogView.findViewById<RadioGroup>(R.id.rgLyDoTuChoi)
+
+        val edtLyDoKhac =
+            dialogView.findViewById<EditText>(R.id.edtLyDoKhac)
+
+        radioGroup.setOnCheckedChangeListener { _, checkedId ->
+            edtLyDoKhac.visibility =
+                if (checkedId == R.id.rbLyDoKhac) {
+                    View.VISIBLE
+                } else {
+                    View.GONE
                 }
-                lifecycleScope.launch {
-                    try {
-                        DonHangRepository.tuChoiDon(this@TrangChuChuQuanActivity, don.maDon, lyDo)
-                        thongBao("Đã từ chối đơn ${don.maDon}")
-                        taiDonChoTrangChu()
-                    } catch (e: Exception) {
-                        thongBao("Từ chối đơn thất bại: ${e.message}")
+        }
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Từ chối đơn #${don.maDon}")
+            .setView(dialogView)
+            .setNegativeButton("Hủy", null)
+            .setPositiveButton("Xác nhận từ chối", null)
+            .create()
+
+        dialog.setOnShowListener {
+
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener {
+
+                    val lyDo = when (radioGroup.checkedRadioButtonId) {
+                        R.id.rbHetNguyenLieu ->
+                            "Quán hết nguyên liệu"
+
+                        R.id.rbMonTamHet ->
+                            "Món ăn tạm hết"
+
+                        R.id.rbQuanQuaTai ->
+                            "Quán đang quá tải"
+
+                        R.id.rbKhongDapUng ->
+                            "Không đáp ứng được yêu cầu"
+
+                        R.id.rbLyDoKhac ->
+                            edtLyDoKhac.text.toString().trim()
+
+                        else -> ""
+                    }
+
+                    if (lyDo.isBlank()) {
+                        thongBao("Vui lòng chọn hoặc nhập lý do từ chối")
+                        return@setOnClickListener
+                    }
+
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+
+                    lifecycleScope.launch {
+                        try {
+                            val thanhCong = DonHangRepository.tuChoiDon(
+                                this@TrangChuChuQuanActivity,
+                                don.maDon,
+                                lyDo
+                            )
+
+                            if (thanhCong) {
+                                thongBao("Đã từ chối đơn ${don.maDon}")
+                                dialog.dismiss()
+                                taiDonChoTrangChu()
+                            } else {
+                                thongBao("Không tìm thấy đơn hàng")
+                                dialog.getButton(
+                                    AlertDialog.BUTTON_POSITIVE
+                                ).isEnabled = true
+                            }
+
+                        } catch (e: Exception) {
+                            thongBao("Từ chối đơn thất bại: ${e.message}")
+
+                            dialog.getButton(
+                                AlertDialog.BUTTON_POSITIVE
+                            ).isEnabled = true
+                        }
                     }
                 }
-            }
-            .show()
+        }
+
+        dialog.show()
     }
+
+
 
     // HIỂN THỊ TỔNG DOANH THU
     private fun hienThiTongDoanhThu() {
+
         lifecycleScope.launch {
             try {
-                val tongTien = DonHangRepository.layDanhSach(this@TrangChuChuQuanActivity)
-                    .filter { it.trangThai == DonHang.HOAN_THANH }
-                    .sumOf { it.tongTien }
-                val dinhDang = NumberFormat.getNumberInstance(Locale("vi", "VN"))
-                binding.tvDoanhThu.text = dinhDang.format(tongTien) + "đ"
+                val tongTien =
+                    DonHangRepository.layDanhSach(this@TrangChuChuQuanActivity)
+                        .filter {
+                            it.trangThai == DonHang.HOAN_THANH
+                        }
+                        .sumOf {
+                            it.tongTien
+                        }
+
+                val dinhDang =
+                    NumberFormat.getNumberInstance(Locale("vi", "VN"))
+
+                binding.tvDoanhThu.text =
+                    dinhDang.format(tongTien) + "đ"
+
             } catch (e: Exception) {
                 binding.tvDoanhThu.text = "--"
                 thongBao("Không thể tải doanh thu: ${e.message}")
@@ -365,8 +469,10 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
 
             lifecycleScope.launch {
                 try {
-                    val taiKhoan = PhienDangNhap.layTaiKhoanHienTai(this@TrangChuChuQuanActivity)
-                        ?: error("Phiên đăng nhập đã hết hạn")
+                    val taiKhoan =
+                        PhienDangNhap.layTaiKhoanHienTai(this@TrangChuChuQuanActivity)
+                            ?: error("Phiên đăng nhập đã hết hạn")
+
                     QuanAnRepository.updateDangMoCua(
                         id = quanAn.id,
                         chuQuanId = taiKhoan.id,
@@ -379,7 +485,6 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
                         dangMoCua = isChecked
                     )
 
-                    // Cập nhật lại danh sách trong bộ nhớ
                     danhSachQuan = danhSachQuan.map {
                         if (it.id == quanAn.id) {
                             it.copy(dangMoCua = isChecked)
@@ -442,8 +547,14 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
             finish()
         }
 
-        binding.imgThongBao.setOnClickListener {
-            hienThiThongBaoQuan()
+        // MỞ MÀN HÌNH THÔNG BÁO RIÊNG
+        binding.layoutThongBao.setOnClickListener {
+            startActivity(
+                Intent(
+                    this@TrangChuChuQuanActivity,
+                    ThongBaoChuQuanActivity::class.java
+                )
+            )
         }
 
         binding.btnChinhSua.setOnClickListener {
@@ -464,31 +575,63 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
             )
         }
 
-        binding.btnNhanDon1.setOnClickListener { nhanDonHang(0) }
-        binding.btnNhanDon2.setOnClickListener { nhanDonHang(1) }
-        binding.btnTuChoi1.setOnClickListener { tuChoiDonTrangChu(0) }
-        binding.btnTuChoi2.setOnClickListener { tuChoiDonTrangChu(1) }
+        binding.btnNhanDon1.setOnClickListener {
+            nhanDonHang(0)
+        }
+
+        binding.btnNhanDon2.setOnClickListener {
+            nhanDonHang(1)
+        }
+
+        binding.btnTuChoi1.setOnClickListener {
+            tuChoiDonTrangChu(0)
+        }
+
+        binding.btnTuChoi2.setOnClickListener {
+            tuChoiDonTrangChu(1)
+        }
     }
 
     // NHẬN ĐƠN HÀNG
     private fun nhanDonHang(viTri: Int) {
+
         lifecycleScope.launch {
             try {
-                val danhSachChoXacNhan = DonHangRepository.layDanhSach(this@TrangChuChuQuanActivity)
-                    .filter { it.trangThai == DonHang.CHO_XAC_NHAN }
+                val danhSachChoXacNhan =
+                    DonHangRepository.layDanhSach(this@TrangChuChuQuanActivity)
+                        .filter {
+                            it.trangThai == DonHang.CHO_XAC_NHAN
+                        }
+
                 if (viTri !in danhSachChoXacNhan.indices) {
                     thongBao("Đơn hàng không còn chờ xác nhận")
                     return@launch
                 }
+
                 val donHang = danhSachChoXacNhan[viTri]
+
                 DonHangRepository.capNhatTrangThai(
-                    this@TrangChuChuQuanActivity, donHang.maDon, DonHang.DANG_CHUAN_BI
+                    this@TrangChuChuQuanActivity,
+                    donHang.maDon,
+                    DonHang.DANG_CHUAN_BI
                 )
+
                 hienThiTongDoanhThu()
+
                 thongBao("Đã nhận đơn ${donHang.maDon}")
-                startActivity(Intent(this@TrangChuChuQuanActivity, QuanLyDonHangActivity::class.java).apply {
-                    putExtra("TAB_DON_HANG", DonHang.DANG_CHUAN_BI)
-                })
+
+                startActivity(
+                    Intent(
+                        this@TrangChuChuQuanActivity,
+                        QuanLyDonHangActivity::class.java
+                    ).apply {
+                        putExtra(
+                            "TAB_DON_HANG",
+                            DonHang.DANG_CHUAN_BI
+                        )
+                    }
+                )
+
             } catch (e: Exception) {
                 thongBao("Nhận đơn thất bại: ${e.message}")
             }
@@ -511,7 +654,7 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
         startActivity(intent)
     }
 
-    // HIỂN THỊ THÔNG BÁO
+    // HIỂN THỊ TOAST
     private fun thongBao(noiDung: String) {
         Toast.makeText(
             this,

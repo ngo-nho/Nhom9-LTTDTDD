@@ -20,10 +20,15 @@ data class DonHang(
     val ngayDat: Long = 0L,
     val phiGiao: Long = 0L,
     val giamGia: Long = 0L,
-    val tienMon: Long? = null
+    val tienMon: Long? = null,
+    val phuongThucGiao: String = "HOA_TOC",
+    val khongLayNhua: Boolean = false,
+    val diemEcoCong: Int = 0,
+    val laChuyenGhep: Boolean = false
 ) {
     val tongTien: Long
-        get() = ((tienMon ?: danhSachMon.sumOf { it.soLuong * it.donGia }) + phiGiao - giamGia).coerceAtLeast(0L)
+        get() = ((tienMon ?: danhSachMon.sumOf { it.soLuong * it.donGia }) + phiGiao - giamGia)
+            .coerceAtLeast(0L)
 
     companion object {
         const val CHO_XAC_NHAN = "Chờ xác nhận"

@@ -3,6 +3,8 @@ package com.ute.foodgo.data.repository
 
 import com.ute.foodgo.common.SupabaseClientProvider
 import com.ute.foodgo.data.model.DonHang
+import com.ute.foodgo.data.model.GioHang
+import com.ute.foodgo.data.model.ChiTietDonHang
 import io.github.jan.supabase.postgrest.from
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -302,6 +304,34 @@ object DonHangRepository {
         )
     }
 
+    // Tạo đơn hàng kèm danh sách món
+    suspend fun insert(
+        donHang: DonHang,
+        danhSachMon: List<GioHang>
+    ) {
+        require(danhSachMon.isNotEmpty()) {
+            "Đơn hàng phải có ít nhất một món"
+        }
+
+        // Lưu thông tin đơn hàng trước
+        insert(donHang)
+
+        // Chuyển danh sách giỏ hàng thành chi tiết đơn hàng
+        val danhSachChiTiet = danhSachMon.map { mon ->
+            ChiTietDonHang(
+                donHangId = donHang.id,
+                monAnId = mon.monAnId,
+                tenMon = mon.tenMon,
+                soLuong = mon.soLuong,
+                donGia = mon.donGia,
+                ghiChu = mon.ghiChu
+            )
+        }
+
+        // Lưu chi tiết món vào bảng chi_tiet_don_hang
+        ChiTietDonHangRepository.insertAll(danhSachChiTiet)
+    }
+
     // Cập nhật trạng thái đơn hàng
     suspend fun updateTrangThai(
         id: String,
@@ -315,9 +345,15 @@ object DonHangRepository {
             "Trạng thái đơn hàng không hợp lệ: $trangThai"
         }
 
+        val thoiGianHienTai = Instant.now().toString()
+
         client.from("don_hang").update({
             set("trang_thai", trangThai)
-            set("cap_nhat_luc", Instant.now().toString())
+            set("cap_nhat_luc", thoiGianHienTai)
+
+            if (trangThai == "HOAN_THANH") {
+                set("giao_luc", thoiGianHienTai)
+            }
         }) {
             filter {
                 eq("id", id)

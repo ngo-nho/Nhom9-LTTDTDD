@@ -1,4 +1,3 @@
-
 package com.ute.foodgo.data.repository
 
 import com.ute.foodgo.common.SupabaseClientProvider
@@ -53,7 +52,7 @@ object ThongBaoRepository {
             .firstOrNull()
     }
 
-    // Lấy thông báo của tài khoản
+    // Lấy thông báo theo tài khoản
     suspend fun getByTaiKhoanId(taiKhoanId: String): List<ThongBao> {
         return client.from("thong_bao")
             .select {
@@ -129,7 +128,7 @@ object ThongBaoRepository {
         }
     }
 
-    // Xóa thông báo
+    // Xóa một thông báo
     suspend fun delete(id: String) {
         client.from("thong_bao").delete {
             filter {

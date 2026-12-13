@@ -1,4 +1,3 @@
-
 package com.ute.foodgo.data.model
 
 import kotlinx.serialization.SerialName

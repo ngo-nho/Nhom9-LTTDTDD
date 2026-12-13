@@ -1,4 +1,3 @@
-
 package com.ute.foodgo.common
 
 import com.ute.foodgo.BuildConfig
@@ -6,12 +5,11 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
+import io.github.jan.supabase.storage.Storage
+import io.github.jan.supabase.storage.storage
 import io.ktor.client.engine.okhttp.OkHttp
 
-/**
- * Client Supabase dùng chung toàn ứng dụng.
- * Chỉ khởi tạo một lần khi được sử dụng lần đầu.
- */
+
 object SupabaseClientProvider {
 
     val client: SupabaseClient by lazy {
@@ -32,6 +30,7 @@ object SupabaseClientProvider {
 
             install(Auth)
             install(Postgrest)
+            install(Storage)
         }
     }
 }

@@ -284,6 +284,7 @@ class QuanLyDonHangActivity : AppCompatActivity() {
         dongDau.addView(taoNhan("Chờ xác nhận", "#FFF7ED", "#F59E0B"))
 
         the.addView(dongDau)
+        themNhanDacBiet(the, donHang)
 
         themThongTinKhach(the, donHang)
         themDanhSachMon(the, donHang)
@@ -353,6 +354,7 @@ class QuanLyDonHangActivity : AppCompatActivity() {
 
         dongDau.addView(taoNhan(tenTrangThai, nen, mau))
         the.addView(dongDau)
+        themNhanDacBiet(the, donHang)
 
         the.addView(
             taoText(
@@ -417,6 +419,7 @@ class QuanLyDonHangActivity : AppCompatActivity() {
 
         dongDau.addView(taoNhan("Đã hủy", "#FEF2F2", "#EF4444"))
         the.addView(dongDau)
+        themNhanDacBiet(the, donHang)
 
         the.addView(
             taoText(
@@ -467,11 +470,18 @@ class QuanLyDonHangActivity : AppCompatActivity() {
         return the
     }
 
-    // MỞ CHI TIẾT ĐƠN
+
+    // MỞ CHI TIẾT ĐƠN HÀNG
     private fun moChiTietDonHang(donHang: DonHang) {
         val intent = Intent(this, ChiTietDonHangActivity::class.java).apply {
             putExtra("maDon", donHang.maDon)
-            putExtra("tenQuan", getSharedPreferences("FoodGo_Quan", MODE_PRIVATE).getString("tenQuan", "Quán của bạn"))
+
+            putExtra(
+                "tenQuan",
+                getSharedPreferences("FoodGo_Quan", MODE_PRIVATE)
+                    .getString("tenQuan", "Quán của bạn")
+            )
+
             putExtra("tenKhach", donHang.tenKhach)
             putExtra("soDienThoai", donHang.soDienThoai)
             putExtra("diaChi", donHang.diaChi)
@@ -480,6 +490,10 @@ class QuanLyDonHangActivity : AppCompatActivity() {
             putExtra("thoiGian", donHang.thoiGian)
             putExtra("trangThai", donHang.trangThai)
             putExtra("tongTien", donHang.tongTien)
+            putExtra("laChuyenGhep", donHang.laChuyenGhep)
+            putExtra("phuongThucGiao", donHang.phuongThucGiao)
+            putExtra("khongLayNhua", donHang.khongLayNhua)
+            putExtra("diemEcoCong", donHang.diemEcoCong)
 
             putStringArrayListExtra(
                 "tenMon",
@@ -495,10 +509,12 @@ class QuanLyDonHangActivity : AppCompatActivity() {
                 "donGia",
                 donHang.danhSachMon.map { it.donGia }.toLongArray()
             )
+
         }
 
         startActivityForResult(intent, REQUEST_CHI_TIET)
     }
+
 
     // NHẬN KẾT QUẢ TỪ CHI TIẾT
     @Deprecated("Dùng để nhận kết quả từ màn hình chi tiết")
@@ -949,5 +965,48 @@ class QuanLyDonHangActivity : AppCompatActivity() {
     // THÔNG BÁO
     private fun thongBao(noiDung: String) {
         Toast.makeText(this, noiDung, Toast.LENGTH_SHORT).show()
+    }
+    private fun themNhanDacBiet(the: LinearLayout, donHang: DonHang) {
+        if (!donHang.laChuyenGhep && !donHang.khongLayNhua) return
+
+        val dongNhan = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(5), 0, dp(5))
+        }
+
+        if (donHang.laChuyenGhep) {
+            dongNhan.addView(
+                taoNhan("Đơn ghép", "#EDE9FE", "#6D28D9")
+            )
+        }
+
+        if (donHang.khongLayNhua) {
+            val nhanXanh = taoNhan(
+                "Đơn hàng xanh",
+                "#DCFCE7",
+                "#15803D"
+            )
+
+            val params = LinearLayout.LayoutParams(
+                -2,
+                -2
+            ).apply {
+                marginStart = dp(6)
+            }
+
+            dongNhan.addView(nhanXanh, params)
+
+            dongNhan.addView(
+                taoText(
+                    "+${donHang.diemEcoCong} điểm Eco",
+                    10,
+                    true,
+                    "#16A34A"
+                )
+            )
+        }
+
+        the.addView(dongNhan)
     }
 }
