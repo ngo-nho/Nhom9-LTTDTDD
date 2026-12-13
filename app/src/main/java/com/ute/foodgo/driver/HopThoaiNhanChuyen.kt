@@ -18,11 +18,16 @@ import kotlin.math.ceil
 class HopThoaiNhanChuyen : DialogFragment() {
     private var giaoDien: DialogTaiXeNhanChuyenBinding? = null
     private var daGui = false
-    private val deNghi get() = DeNghiChuyen(
-        requireArguments().getString("ma").orEmpty(),
-        requireArguments().getBoolean("ghep"),
-        requireArguments().getLong("han"),
-    )
+
+    private fun layDeNghi(): DeNghiChuyen {
+        val ma = requireArguments().getString("ma").orEmpty()
+        val ghep = requireArguments().getBoolean("ghep")
+        val han = requireArguments().getLong("han")
+        if (PhienTaiXe.laCheDoSupabase(requireContext())) {
+            KhoDuLieuDriverSupabase.layDeNghiTrongCache(ma)?.let { return it }
+        }
+        return DeNghiChuyen(ma, ghep, han)
+    }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val hopThoai = Dialog(requireContext())
@@ -34,17 +39,30 @@ class HopThoaiNhanChuyen : DialogFragment() {
             val gd = DialogTaiXeNhanChuyenBinding.inflate(layoutInflater)
             giaoDien = gd
             gd.quayLai.setOnClickListener { dismiss() }
-            val chuyen = deNghi
-            gd.loaiChuyen.setText(if (chuyen.ghep) R.string.tai_xe_ghep else R.string.tai_xe_hoa_toc)
+            val chuyen = layDeNghi()
+            val nhanLoai = getString(if (chuyen.ghep) R.string.tai_xe_ghep else R.string.tai_xe_hoa_toc)
+            gd.loaiChuyen.text = if (chuyen.duocAdminDieuPhoi) {
+                getString(R.string.tai_xe_dieu_phoi_nhan, nhanLoai)
+            } else nhanLoai
             gd.quan.text = getString(R.string.tai_xe_quan_nhan, chuyen.tenQuan, chuyen.diaChiQuan)
             gd.loTrinh.setText(if (chuyen.ghep) R.string.tai_xe_tuyen_ghep else R.string.tai_xe_tuyen_don)
             gd.chiTietDon.text = chuyen.cacDon.mapIndexed { viTri, don ->
-                getString(R.string.tai_xe_chi_tiet_de_nghi, viTri + 1, don.ma, don.tenKhach, don.diaChi,
+                getString(
+                    R.string.tai_xe_chi_tiet_de_nghi, viTri + 1, don.ma, don.tenKhach, don.diaChi,
                     tien(don.tienMon), tien(don.phiGiao),
                     getString(if (don.daThanhToan) R.string.tai_xe_da_tra_truoc else R.string.tai_xe_tien_mat),
-                    tien(don.canThu))
+                    tien(don.canThu),
+                )
             }.joinToString("\n\n")
-            gd.quangDuong.setText(if (chuyen.ghep) R.string.tai_xe_khoang_cach_ghep else R.string.tai_xe_khoang_cach_don)
+            if (PhienTaiXe.laCheDoSupabase(requireContext())) {
+                gd.quangDuong.text = getString(
+                    R.string.tai_xe_khoang_cach_thuc_te_card,
+                    QuanLyGpsTaiXe.dinhDangKhoangCach(chuyen.khoangCachDenQuanKm),
+                    QuanLyGpsTaiXe.dinhDangKhoangCach(chuyen.khoangCachGiaoKm),
+                )
+            } else {
+                gd.quangDuong.setText(if (chuyen.ghep) R.string.tai_xe_khoang_cach_ghep else R.string.tai_xe_khoang_cach_don)
+            }
             gd.thuNhap.text = getString(R.string.tai_xe_du_kien_nhan, tien(chuyen.thuNhapDuKien))
             gd.tongCanThu.text = getString(R.string.tai_xe_tong_can_thu, tien(chuyen.cacDon.sumOf { it.canThu }))
             gd.nhanChuyen.setText(if (chuyen.ghep) R.string.tai_xe_nhan_ca_chuyen else R.string.tai_xe_nhan_chuyen)
@@ -65,10 +83,15 @@ class HopThoaiNhanChuyen : DialogFragment() {
     fun capNhatThoiGian() {
         val gd = giaoDien ?: return
         if (daGui || !isAdded) return
-        val chuyen = deNghi
-        val kho = KhoDuLieuTrangChuMau(requireContext())
-        val conHopLe = kho.nhanDon && !kho.coChuyen && kho.deNghi().any {
-            it.ma == chuyen.ma && it.hetHanLuc == chuyen.hetHanLuc
+        val chuyen = layDeNghi()
+        val conHopLe = if (PhienTaiXe.laCheDoSupabase(requireContext())) {
+            KhoDuLieuDriverSupabase.layDeNghiTrongCache(chuyen.ma) != null &&
+                KhoDuLieuDriverSupabase.chuyenHienTaiCache == null
+        } else {
+            val kho = KhoDuLieuTrangChuMau(requireContext())
+            kho.nhanDon && !kho.coChuyen && kho.deNghi().any {
+                it.ma == chuyen.ma && it.hetHanLuc == chuyen.hetHanLuc
+            }
         }
         if (!conHopLe || chuyen.hetHanLuc <= System.currentTimeMillis()) {
             dialog?.let { hienKhongConKhaDung(it) }
@@ -87,11 +110,12 @@ class HopThoaiNhanChuyen : DialogFragment() {
         daGui = true
         gd.nhanChuyen.isEnabled = false
         gd.tuChoi.isEnabled = false
-        val chuyen = deNghi
-        // Remove this dialog before delivering a result that may open the unavailable dialog.
+        val chuyen = layDeNghi()
         dismiss()
-        parentFragmentManager.setFragmentResult(KET_QUA,
-            bundleOf("ma" to chuyen.ma, "han" to chuyen.hetHanLuc, "hanh_dong" to hanhDong))
+        parentFragmentManager.setFragmentResult(
+            KET_QUA,
+            bundleOf("ma" to chuyen.ma, "han" to chuyen.hetHanLuc, "hanh_dong" to hanhDong),
+        )
     }
 
     private fun hienKhongConKhaDung(hopThoai: Dialog) {
@@ -106,7 +130,7 @@ class HopThoaiNhanChuyen : DialogFragment() {
         val matDo = resources.displayMetrics.density
         val rong = (resources.displayMetrics.widthPixels * .86).toInt().coerceAtMost((560 * matDo).toInt())
         val cao = if (giaoDien == null) android.view.ViewGroup.LayoutParams.WRAP_CONTENT else {
-            val mucTieu = if (deNghi.ghep) 640 else 510
+            val mucTieu = if (requireArguments().getBoolean("ghep")) 640 else 510
             (mucTieu * matDo).toInt().coerceAtMost((resources.configuration.screenHeightDp * matDo * .84).toInt())
         }
         dialog?.window?.setLayout(rong, cao)

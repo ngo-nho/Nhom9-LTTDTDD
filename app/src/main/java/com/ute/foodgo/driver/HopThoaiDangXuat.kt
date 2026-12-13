@@ -8,7 +8,9 @@ import android.view.ViewGroup
 import android.view.Window
 import androidx.core.view.isVisible
 import androidx.fragment.app.DialogFragment
+import androidx.lifecycle.lifecycleScope
 import com.ute.foodgo.databinding.DialogTaiXeDangXuatBinding
+import kotlinx.coroutines.launch
 
 class HopThoaiDangXuat : DialogFragment() {
     private var giaoDien: DialogTaiXeDangXuatBinding? = null
@@ -19,7 +21,27 @@ class HopThoaiDangXuat : DialogFragment() {
         giaoDien = gd
         gd.oLai.setOnClickListener { dismiss() }
         gd.xacNhanDangXuat.setOnClickListener {
-            if (!daXacNhan) {
+            if (daXacNhan) return@setOnClickListener
+            if (PhienTaiXe.laCheDoSupabase(requireContext())) {
+                if (KhoDuLieuDriverSupabase.chuyenHienTaiCache != null) {
+                    gd.thongBaoLoi.isVisible = true
+                    gd.xacNhanDangXuat.isEnabled = false
+                    return@setOnClickListener
+                }
+                daXacNhan = true
+                gd.xacNhanDangXuat.isEnabled = false
+                val taiXeId = PhienTaiXe.layTaiXeId(requireContext())
+                val appContext = requireContext().applicationContext
+                lifecycleScope.launch {
+                    runCatching { KhoDuLieuDriverSupabase.capNhatTrucTuyen(taiXeId, false) }
+                    PhienTaiXe.xoaPhienDangNhap(appContext)
+                    if (isAdded) {
+                        val quanLy = parentFragmentManager
+                        dismiss()
+                        quanLy.setFragmentResult(KET_QUA, Bundle())
+                    }
+                }
+            } else {
                 val kho = KhoDuLieuTrangChuMau(requireContext())
                 if (!kho.moPhongDangXuat()) {
                     gd.thongBaoLoi.isVisible = true
@@ -42,7 +64,11 @@ class HopThoaiDangXuat : DialogFragment() {
 
     override fun onStart() {
         super.onStart()
-        val coChuyen = KhoDuLieuTrangChuMau(requireContext()).coChuyen
+        val coChuyen = if (PhienTaiXe.laCheDoSupabase(requireContext())) {
+            KhoDuLieuDriverSupabase.chuyenHienTaiCache != null
+        } else {
+            KhoDuLieuTrangChuMau(requireContext()).coChuyen
+        }
         giaoDien?.thongBaoLoi?.isVisible = coChuyen
         giaoDien?.xacNhanDangXuat?.isEnabled = !coChuyen
         val matDo = resources.displayMetrics.density

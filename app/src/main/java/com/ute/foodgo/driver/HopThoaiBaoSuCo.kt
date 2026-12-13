@@ -9,12 +9,14 @@ import android.widget.RadioGroup
 import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.radiobutton.MaterialRadioButton
 import com.ute.foodgo.R
 import com.ute.foodgo.databinding.SheetTaiXeBaoSuCoBinding
+import kotlinx.coroutines.launch
 
 class HopThoaiBaoSuCo : BottomSheetDialogFragment() {
     private var giaoDien: SheetTaiXeBaoSuCoBinding? = null
@@ -35,27 +37,33 @@ class HopThoaiBaoSuCo : BottomSheetDialogFragment() {
         super.onViewCreated(view, savedInstanceState)
         val gd = giaoDien ?: return
         kho = KhoDuLieuTrangChuMau(requireContext())
-        val chuyen = kho.chuyenVuaNhan
+        val dungSupabase = PhienTaiXe.laCheDoSupabase(requireContext())
+        val sb = if (dungSupabase) KhoDuLieuDriverSupabase.chuyenHienTaiCache else null
+        val chuyen = if (dungSupabase) sb?.deNghi else kho.chuyenVuaNhan
+        val buocHienTai = if (dungSupabase) (sb?.buocGiao ?: BuocGiaoHang.DEN_QUAN) else kho.buocGiao
+        val diemHienTai = if (dungSupabase) (sb?.diemDangGiao ?: 0) else kho.diemDangGiao
+
         phamViDaChon = savedInstanceState?.getString("pham_vi")
-            ?: chuyen?.cacDon?.getOrNull(kho.diemDangGiao)?.ma.orEmpty()
+            ?: chuyen?.cacDon?.getOrNull(diemHienTai)?.ma.orEmpty()
         lyDoDaChon = savedInstanceState?.getString("ly_do") ?: "xe"
         daGui = savedInstanceState?.getBoolean("da_gui") ?: false
-        gd.thongTinChuyen.text = getString(R.string.tai_xe_pham_vi_su_co,
+        gd.thongTinChuyen.text = getString(
+            R.string.tai_xe_pham_vi_su_co,
             if (chuyen?.ghep == true) getString(R.string.tai_xe_ghep)
-            else chuyen?.cacDon?.firstOrNull()?.let { getString(R.string.tai_xe_ma_don, it.ma) }.orEmpty())
+            else chuyen?.cacDon?.firstOrNull()?.let { getString(R.string.tai_xe_ma_don, it.ma) }.orEmpty(),
+        )
 
-        // Dynamic radio IDs are not restored by Android; selection is restored by order code instead.
         gd.phamVi.isSaveEnabled = false
         phamViTheoNut.clear()
         if (chuyen?.ghep == true) themPhamVi("ca_chuyen", getString(R.string.tai_xe_ca_chuyen), true)
         chuyen?.cacDon?.forEachIndexed { i, don ->
-            val daGiao = kho.daGiao(i)
+            val daGiao = if (dungSupabase) don.daGiao else kho.daGiao(i)
             val tieuDe = if (daGiao) getString(R.string.tai_xe_don_da_giao_su_co, don.ma)
                 else getString(R.string.tai_xe_pham_vi_don, don.ma, don.tenKhach)
             themPhamVi(don.ma, tieuDe, !daGiao)
         }
         gd.phamVi.setOnCheckedChangeListener { _, id -> phamViDaChon = phamViTheoNut[id].orEmpty() }
-        val dangGiao = kho.buocGiao == BuocGiaoHang.GIAO_HANG
+        val dangGiao = buocHienTai == BuocGiaoHang.GIAO_HANG
         gd.lyDoKhach.isVisible = dangGiao
         gd.lyDoQuan.isVisible = !dangGiao
         if ((lyDoDaChon == "khach" && !dangGiao) || (lyDoDaChon == "quan" && dangGiao)) lyDoDaChon = "xe"
@@ -113,8 +121,32 @@ class HopThoaiBaoSuCo : BottomSheetDialogFragment() {
         }
         dangGui = true
         gd.guiBaoCao.isEnabled = false
-        val thanhCong = kho.guiBaoCaoSuCo(requireArguments().getString("ma_chuyen").orEmpty(),
-            requireArguments().getString("buoc_luc_mo").orEmpty(), phamViDaChon, lyDoDaChon, ghiChu)
+        val maChuyen = requireArguments().getString("ma_chuyen").orEmpty()
+        val buocLucMo = requireArguments().getString("buoc_luc_mo").orEmpty()
+
+        if (PhienTaiXe.laCheDoSupabase(requireContext())) {
+            val sb = KhoDuLieuDriverSupabase.chuyenHienTaiCache
+            if (sb == null || sb.maLuot != maChuyen) {
+                dangGui = false
+                gd.guiBaoCao.isEnabled = true
+                thongBao(R.string.tai_xe_loi_gui_bao_cao)
+                return
+            }
+            val taiXeId = PhienTaiXe.layTaiXeId(requireContext())
+            viewLifecycleOwner.lifecycleScope.launch {
+                val thanhCong = runCatching {
+                    KhoDuLieuDriverSupabase.guiBaoCaoSuCo(taiXeId, sb, buocLucMo, phamViDaChon, lyDoDaChon, ghiChu)
+                }.getOrDefault(false)
+                ketThucGui(thanhCong)
+            }
+        } else {
+            val thanhCong = kho.guiBaoCaoSuCo(maChuyen, buocLucMo, phamViDaChon, lyDoDaChon, ghiChu)
+            ketThucGui(thanhCong)
+        }
+    }
+
+    private fun ketThucGui(thanhCong: Boolean) {
+        val gd = giaoDien ?: return
         dangGui = false
         gd.guiBaoCao.isEnabled = true
         if (!thanhCong) {

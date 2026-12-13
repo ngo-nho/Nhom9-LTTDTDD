@@ -1,7 +1,7 @@
 package com.ute.foodgo.driver
 
-import android.content.Intent
 import android.app.Activity
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
@@ -15,9 +15,11 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.lifecycle.lifecycleScope
 import com.ute.foodgo.R
 import com.ute.foodgo.databinding.ActivityTaiXeThongBaoBinding
 import com.ute.foodgo.databinding.ItemTaiXeThongBaoBinding
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -27,6 +29,9 @@ class ThongBaoActivity : AppCompatActivity() {
     private lateinit var kho: KhoThongBaoMau
     private lateinit var khoChuyen: KhoDuLieuTrangChuMau
     private var cacThongBao = emptyList<ThongBaoTaiXe>()
+    private var danhSachSupabase = mutableListOf<ThongBaoSupabaseItem>()
+
+    private val laSupabase get() = PhienTaiXe.laCheDoSupabase(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,26 +47,53 @@ class ThongBaoActivity : AppCompatActivity() {
         }
         giaoDien.quayLai.setOnClickListener { finish() }
         giaoDien.docTatCa.setOnClickListener {
-            kho.docTatCa(cacThongBao)
-            veDanhSach()
+            if (laSupabase) {
+                danhSachSupabase = danhSachSupabase.map { it.copy(daDoc = true) }.toMutableList()
+                veDanhSach()
+                val taiXeId = PhienTaiXe.layTaiXeId(this)
+                lifecycleScope.launch {
+                    runCatching { KhoDuLieuDriverSupabase.danhDauDocTatCaThongBao(taiXeId) }
+                }
+            } else {
+                kho.docTatCa(cacThongBao)
+                veDanhSach()
+            }
         }
     }
 
     override fun onResume() {
         super.onResume()
-        veDanhSach()
+        if (laSupabase) {
+            val taiXeId = PhienTaiXe.layTaiXeId(this)
+            lifecycleScope.launch {
+                runCatching { KhoDuLieuDriverSupabase.taiThongBao(taiXeId) }
+                    .onSuccess {
+                        danhSachSupabase = it.toMutableList()
+                        veDanhSach()
+                    }
+                    .onFailure { veDanhSach() }
+            }
+        } else {
+            veDanhSach()
+        }
     }
 
     private fun veDanhSach(): Unit = with(giaoDien) {
-        cacThongBao = kho.danhSach()
+        val dungSupabase = laSupabase
+        cacThongBao = if (dungSupabase) danhSachSupabase.map { it.thongBao } else kho.danhSach()
+        val daDocTheoMa = if (dungSupabase) danhSachSupabase.associate { it.thongBao.ma to it.daDoc } else emptyMap()
+
         danhSach.removeAllViews()
         trong.isVisible = cacThongBao.isEmpty()
         vungCuon.isVisible = cacThongBao.isNotEmpty()
-        docTatCa.isEnabled = cacThongBao.any { !kho.daDoc(it.ma) }
+        docTatCa.isEnabled = cacThongBao.any { tb ->
+            if (dungSupabase) daDocTheoMa[tb.ma] != true else !kho.daDoc(tb.ma)
+        }
         docTatCa.alpha = if (docTatCa.isEnabled) 1f else .45f
+
         cacThongBao.forEach { thongBao ->
             val hang = ItemTaiXeThongBaoBinding.inflate(layoutInflater, danhSach, false)
-            val daDoc = kho.daDoc(thongBao.ma)
+            val daDoc = if (dungSupabase) daDocTheoMa[thongBao.ma] == true else kho.daDoc(thongBao.ma)
             hang.noiDung.text = thongBao.noiDung
             hang.noiDung.typeface = if (daDoc) Typeface.DEFAULT else Typeface.DEFAULT_BOLD
             hang.thoiGian.text = thoiGian(thongBao.thoiDiem)
@@ -86,8 +118,18 @@ class ThongBaoActivity : AppCompatActivity() {
                 else -> null
             }
             hang.root.setOnClickListener {
-                kho.danhDauDoc(thongBao.ma)
-                veDanhSach()
+                if (dungSupabase) {
+                    danhSachSupabase = danhSachSupabase.map { item ->
+                        if (item.thongBao.ma == thongBao.ma) item.copy(daDoc = true) else item
+                    }.toMutableList()
+                    veDanhSach()
+                    lifecycleScope.launch {
+                        runCatching { KhoDuLieuDriverSupabase.danhDauDaDocThongBao(thongBao.ma) }
+                    }
+                } else {
+                    kho.danhDauDoc(thongBao.ma)
+                    veDanhSach()
+                }
                 moThongBao(thongBao)
             }
             danhSach.addView(hang.root)
@@ -99,6 +141,34 @@ class ThongBaoActivity : AppCompatActivity() {
     }
 
     private fun moThongBao(thongBao: ThongBaoTaiXe) {
+        if (laSupabase) {
+            when (thongBao.loai) {
+                LoaiThongBao.DE_NGHI -> {
+                    startActivity(Intent(this, TrangChuActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                    finish()
+                }
+                LoaiThongBao.DANG_GIAO -> {
+                    val dangChay = KhoDuLieuDriverSupabase.chuyenHienTaiCache
+                    if (dangChay == null || (thongBao.maDich.isNotBlank() && dangChay.maLuot != thongBao.maDich)) {
+                        hienThongBao(R.string.tai_xe_tb_chuyen_khong_con); return
+                    }
+                    startActivity(Intent(this, DonGiaoActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                    finish()
+                }
+                LoaiThongBao.HOAN_THANH -> {
+                    if (thongBao.maDich.isBlank()) { hienThongBao(R.string.tai_xe_tb_chua_co_lich_su); return }
+                    startActivity(Intent(this, ChiTietLichSuActivity::class.java)
+                        .putExtra("ma_luot_chuyen", thongBao.maDich)
+                        .putExtra("tu_thong_bao", true)
+                        .putExtra("tab_nguon", intent.getIntExtra("tab_nguon", R.id.tab_tai_khoan)))
+                }
+                LoaiThongBao.HUY -> hienThongBao(R.string.tai_xe_tb_huy_chua_co_chi_tiet)
+            }
+            return
+        }
+
         when (thongBao.loai) {
             LoaiThongBao.DE_NGHI -> {
                 val conHan = khoChuyen.nhanDon && !khoChuyen.coChuyen && khoChuyen.deNghi().any {

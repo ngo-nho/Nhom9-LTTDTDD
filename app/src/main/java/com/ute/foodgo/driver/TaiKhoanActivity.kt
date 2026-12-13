@@ -12,14 +12,18 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
+import androidx.lifecycle.lifecycleScope
 import com.ute.foodgo.BuildConfig
 import com.ute.foodgo.R
 import com.ute.foodgo.databinding.ActivityTaiXeTaiKhoanBinding
 import com.ute.foodgo.databinding.ItemTaiXeMucTaiKhoanBinding
+import kotlinx.coroutines.launch
 
 class TaiKhoanActivity : AppCompatActivity() {
     private lateinit var giaoDien: ActivityTaiXeTaiKhoanBinding
     private lateinit var kho: KhoDuLieuTrangChuMau
+    private val laSupabase get() = PhienTaiXe.laCheDoSupabase(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,6 +40,13 @@ class TaiKhoanActivity : AppCompatActivity() {
         ganMuc(giaoDien.doiMatKhau, R.string.tai_xe_doi_mat_khau, R.drawable.tai_xe_ic_khoa)
         ganMuc(giaoDien.lienHeQuanTri, R.string.tai_xe_lien_he_quan_tri, R.drawable.tai_xe_ic_ho_tro)
         giaoDien.lichSu.root.setOnClickListener { startActivity(Intent(this, LichSuGiaoHangActivity::class.java)) }
+        giaoDien.doiMatKhau.root.setOnClickListener {
+            if (!laSupabase) {
+                thongBao(R.string.tai_xe_mat_khau_chua_ket_noi)
+            } else if (supportFragmentManager.findFragmentByTag(HopThoaiDoiMatKhau.THE) == null) {
+                HopThoaiDoiMatKhau().showNow(supportFragmentManager, HopThoaiDoiMatKhau.THE)
+            }
+        }
         giaoDien.phuongTien.setOnClickListener { startActivity(Intent(this, PhuongTienActivity::class.java)) }
         giaoDien.lienHeQuanTri.root.setOnClickListener {
             if (supportFragmentManager.findFragmentByTag(HopThoaiLienHeQuanTri.THE) == null) {
@@ -45,15 +56,21 @@ class TaiKhoanActivity : AppCompatActivity() {
         giaoDien.dauTrang.thongBao.setOnClickListener { ThongBaoActivity.moTu(this, R.id.tab_tai_khoan) }
         giaoDien.phienBan.text = getString(R.string.tai_xe_phien_ban, BuildConfig.VERSION_NAME)
         giaoDien.dangXuat.setOnClickListener {
-            if (kho.coChuyen) {
+            val dangCoChuyen = if (laSupabase) KhoDuLieuDriverSupabase.chuyenHienTaiCache != null else kho.coChuyen
+            if (dangCoChuyen) {
                 thongBao(R.string.tai_xe_chan_dang_xuat)
             } else if (supportFragmentManager.findFragmentByTag(HopThoaiDangXuat.THE) == null) {
                 HopThoaiDangXuat().showNow(supportFragmentManager, HopThoaiDangXuat.THE)
             }
         }
         supportFragmentManager.setFragmentResultListener(HopThoaiDangXuat.KET_QUA, this) { _, _ ->
-            thongBao(R.string.tai_xe_da_mo_phong_dang_xuat)
-            moMan(TrangChuActivity::class.java)
+            if (laSupabase) {
+                thongBao(R.string.tai_xe_da_dang_xuat_that)
+                PhienTaiXe.dieuHuongSauDangXuat(this)
+            } else {
+                thongBao(R.string.tai_xe_da_mo_phong_dang_xuat)
+                moMan(TrangChuActivity::class.java)
+            }
         }
         giaoDien.dieuHuong.root.selectedItemId = R.id.tab_tai_khoan
         giaoDien.dieuHuong.root.setOnItemSelectedListener {
@@ -73,7 +90,34 @@ class TaiKhoanActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        giaoDien.danhGia.text = SpannableString(getString(R.string.tai_xe_danh_gia_ho_so, kho.tongChuyenHoSo)).apply {
+        if (laSupabase) {
+            giaoDien.nhanNguonDuLieu.setText(R.string.tai_xe_du_lieu_supabase)
+            KhoDuLieuDriverSupabase.hoSoCache?.let { hienThiHoSo(it) }
+            lifecycleScope.launch {
+                val taiXeId = PhienTaiXe.layTaiXeId(this@TaiKhoanActivity)
+                runCatching {
+                    val hoSo = KhoDuLieuDriverSupabase.taiHoSo(taiXeId)
+                    KhoDuLieuDriverSupabase.taiChuyenHienTai(taiXeId)
+                    hoSo
+                }.onSuccess { hienThiHoSo(it) }
+            }
+        } else {
+            giaoDien.nhanNguonDuLieu.setText(R.string.tai_xe_du_lieu_mau)
+            giaoDien.danhGia.text = SpannableString(getString(R.string.tai_xe_danh_gia_ho_so, kho.tongChuyenHoSo)).apply {
+                setSpan(ForegroundColorSpan(Color.rgb(245, 158, 11)), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+    }
+
+    private fun hienThiHoSo(hoSo: HoSoTaiXe) {
+        giaoDien.dauTrang.tenTaiXe.text = hoSo.hoTen
+        giaoDien.tenHoSo.text = hoSo.hoTen
+        giaoDien.soDienThoaiHoSo.text = hoSo.soDienThoai.ifBlank { getString(R.string.tai_xe_so_dien_thoai_ho_so) }
+        giaoDien.trangThaiXacMinh.isVisible = hoSo.daXacMinh
+        giaoDien.tenPhuongTien.text = hoSo.tenPhuongTienDayDu
+        giaoDien.bienSoXe.text = hoSo.bienSo.ifBlank { getString(R.string.tai_xe_bien_so) }
+        val chuoiDanhGia = getString(R.string.tai_xe_danh_gia_ho_so_that, hoSo.danhGia, hoSo.tongChuyenHoanThanh)
+        giaoDien.danhGia.text = SpannableString(chuoiDanhGia).apply {
             setSpan(ForegroundColorSpan(Color.rgb(245, 158, 11)), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
     }
