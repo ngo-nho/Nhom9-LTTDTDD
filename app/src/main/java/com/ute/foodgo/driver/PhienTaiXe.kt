@@ -4,14 +4,15 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import com.ute.foodgo.BuildConfig
+import com.ute.foodgo.common.PhienDangNhap
 
 /**
  * Quan ly phien dang nhap va che do du lieu cua module Tai xe.
- * Doc dung SharedPreferences("foodgo_phien") / key "tai_khoan_id" trung khop voi nhanh Men.
+ * Dong bo truc tiep voi PhienDangNhap chung (nhanh Men) va van co fallback "tx_01" khi chay doc lap.
  */
 object PhienTaiXe {
     private const val PREF_PHIEN_CHUNG = "foodgo_phien"
-    private const val KEY_TAI_KHOAN_ID = "tai_khoan_id"
+    private const val KEY_TAI_KHOAN_ID_CU = "tai_khoan_id"
 
     private const val PREF_CHE_DO_DRIVER = "tai_xe_che_do_runtime"
     private const val KEY_KICH_BAN_DEBUG = "kich_ban_debug"
@@ -19,16 +20,20 @@ object PhienTaiXe {
     const val TAI_XE_MAC_DINH_ID = "tx_01"
 
     fun layTaiXeId(context: Context): String {
-        val id = context.getSharedPreferences(PREF_PHIEN_CHUNG, Context.MODE_PRIVATE)
-            .getString(KEY_TAI_KHOAN_ID, null)
+        val tuPhienChung = PhienDangNhap.layTaiKhoanHienTai(context)?.id?.trim()
+        if (!tuPhienChung.isNullOrEmpty()) return tuPhienChung
+
+        val tuKeyCu = context.getSharedPreferences(PREF_PHIEN_CHUNG, Context.MODE_PRIVATE)
+            .getString(KEY_TAI_KHOAN_ID_CU, null)
             ?.trim()
-        return if (!id.isNullOrEmpty()) id else TAI_XE_MAC_DINH_ID
+        return if (!tuKeyCu.isNullOrEmpty()) tuKeyCu else TAI_XE_MAC_DINH_ID
     }
 
     fun xoaPhienDangNhap(context: Context) {
+        PhienDangNhap.dangXuat(context)
         context.getSharedPreferences(PREF_PHIEN_CHUNG, Context.MODE_PRIVATE)
             .edit()
-            .remove(KEY_TAI_KHOAN_ID)
+            .remove(KEY_TAI_KHOAN_ID_CU)
             .apply()
     }
 
@@ -51,10 +56,6 @@ object PhienTaiXe {
         return true
     }
 
-    /**
-     * Sau khi ghep nhanh cua Men (co DangNhapActivity), tu dong dieu huong ve man Dang nhap.
-     * Khi chay doc lap tren nhanh Duyen, mo lai TrangChuActivity o trang thai nghi.
-     */
     fun dieuHuongSauDangXuat(activity: Activity) {
         val dangNhapClass = runCatching {
             Class.forName("com.ute.foodgo.common.DangNhapActivity")

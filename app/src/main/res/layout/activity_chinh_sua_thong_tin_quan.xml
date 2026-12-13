@@ -47,23 +47,27 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="166dp"
+            android:layout_marginTop="8dp"
             android:gravity="center"
-            android:orientation="vertical"
-            android:layout_marginTop="8dp">
+            android:orientation="vertical">
 
             <FrameLayout
+                android:id="@+id/layoutAnhQuan"
                 android:layout_width="96dp"
-                android:layout_height="96dp">
+                android:layout_height="96dp"
+                android:background="@drawable/bg_edit_avatar">
 
-                <TextView
+                <ImageView
+                    android:id="@+id/imgAnhQuan"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:background="@drawable/bg_edit_avatar"
-                    android:gravity="center"
-                    android:text="🍜"
-                    android:textSize="43sp" />
+                    android:padding="4dp"
+                    android:scaleType="centerCrop"
+                    android:src="@android:drawable/ic_menu_gallery"
+                    android:contentDescription="Ảnh quán" />
 
                 <TextView
+                    android:id="@+id/btnChonAnhQuan"
                     android:layout_width="30dp"
                     android:layout_height="30dp"
                     android:layout_gravity="bottom|end"
@@ -71,6 +75,7 @@
                     android:gravity="center"
                     android:text="📷"
                     android:textSize="14sp" />
+
             </FrameLayout>
 
             <TextView
@@ -80,6 +85,7 @@
                 android:text="Chạm để đổi ảnh quán"
                 android:textColor="#737B8C"
                 android:textSize="13sp" />
+
         </LinearLayout>
 
         <!-- FORM THÔNG TIN -->
@@ -282,6 +288,30 @@
                     android:textColor="#737B8C"
                     android:textSize="12sp" />
             </FrameLayout>
+
+            <!-- MÔ TẢ QUÁN -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="Mô tả quán"
+                android:textColor="#101828"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/edtMoTa"
+                android:layout_width="match_parent"
+                android:layout_height="100dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_edit_input"
+                android:gravity="top|start"
+                android:hint="Giới thiệu về quán ăn..."
+                android:inputType="textCapSentences|textMultiLine"
+                android:padding="12dp"
+                android:textColor="#101828"
+                android:textColorHint="#98A2B3"
+                android:textSize="14sp" />
 
         </LinearLayout>
 

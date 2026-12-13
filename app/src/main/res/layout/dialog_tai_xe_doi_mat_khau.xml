@@ -1,0 +1,93 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/tai_xe_nen_card"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        style="@style/TaiXe.NoiDung"
+        android:text="@string/tai_xe_doi_mat_khau"
+        android:textSize="19sp"
+        android:textStyle="bold" />
+
+    <TextView
+        style="@style/TaiXe.ChuPhu"
+        android:layout_width="match_parent"
+        android:layout_marginTop="6dp"
+        android:text="@string/tai_xe_mo_ta_doi_mat_khau" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/khungMatKhauCu"
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:hint="@string/tai_xe_mat_khau_cu"
+        app:endIconMode="password_toggle">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/matKhauCu"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="textPassword"
+            android:maxLines="1" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/khungMatKhauMoi"
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:hint="@string/tai_xe_mat_khau_moi"
+        app:endIconMode="password_toggle">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/matKhauMoi"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="textPassword"
+            android:maxLines="1" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/khungXacNhanMatKhau"
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:hint="@string/tai_xe_xac_nhan_mat_khau_moi"
+        app:endIconMode="password_toggle">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/xacNhanMatKhau"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="textPassword"
+            android:maxLines="1" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/huy"
+            style="@style/TaiXe.NutPhu"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:text="@string/tai_xe_huy_bo" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/xacNhan"
+            style="@style/TaiXe.Nut"
+            android:layout_width="0dp"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:text="@string/tai_xe_luu_mat_khau" />
+    </LinearLayout>
+</LinearLayout>

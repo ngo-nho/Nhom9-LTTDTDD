@@ -1,17 +1,23 @@
+
 package com.ute.foodgo.common
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
-import android.util.Patterns
 import android.view.View
+import android.widget.RadioButton
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import com.ute.foodgo.R
 import com.ute.foodgo.databinding.ActivityDangKyBinding
+import kotlinx.coroutines.launch
 
 class DangKyActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityDangKyBinding
+
+    private var vaiTroDuocChon = "KHACH_HANG"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -19,196 +25,307 @@ class DangKyActivity : AppCompatActivity() {
         binding = ActivityDangKyBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        khoiTaoGiaoDien()
         xuLyChonVaiTro()
         xuLyDangKy()
         xuLyDangNhap()
+    }
 
-        capNhatGiaoDienVaiTro(R.id.rbKhachHang)
+    private fun khoiTaoGiaoDien() {
+        binding.rbKhachHang.isChecked = true
+        capNhatGiaoDienVaiTro("KHACH_HANG")
     }
 
     private fun xuLyChonVaiTro() {
-        binding.rgVaiTro.setOnCheckedChangeListener { _, id ->
-            capNhatGiaoDienVaiTro(id)
+        binding.rgVaiTro.setOnCheckedChangeListener { _, checkedId ->
+
+            vaiTroDuocChon = when (checkedId) {
+                binding.rbKhachHang.id -> "KHACH_HANG"
+                binding.rbChuQuan.id -> "CHU_QUAN"
+                binding.rbTaiXe.id -> "TAI_XE"
+                else -> "KHACH_HANG"
+            }
+
+            capNhatGiaoDienVaiTro(vaiTroDuocChon)
         }
     }
 
-    private fun capNhatGiaoDienVaiTro(idVaiTro: Int) {
-        binding.nhomEmail.visibility = View.GONE
-        binding.nhomChuQuan.visibility = View.GONE
-        binding.nhomTaiXe.visibility = View.GONE
+    private fun capNhatGiaoDienVaiTro(vaiTro: String) {
 
-        binding.rbKhachHang.setBackgroundResource(R.drawable.bg_vai_tro)
-        binding.rbChuQuan.setBackgroundResource(R.drawable.bg_vai_tro)
-        binding.rbTaiXe.setBackgroundResource(R.drawable.bg_vai_tro)
+        vaiTroDuocChon = vaiTro
 
-        binding.rbKhachHang.setTextColor(getColor(android.R.color.darker_gray))
-        binding.rbChuQuan.setTextColor(getColor(android.R.color.darker_gray))
-        binding.rbTaiXe.setTextColor(getColor(android.R.color.darker_gray))
+        binding.nhomEmail.visibility =
+            if (vaiTro == "KHACH_HANG") View.GONE else View.VISIBLE
 
-        when (idVaiTro) {
-            R.id.rbKhachHang -> {
-                binding.rbKhachHang.setBackgroundResource(R.drawable.bg_vai_tro_chon)
-                binding.rbKhachHang.setTextColor(getColor(R.color.xanh_foodgo))
-            }
+        binding.nhomChuQuan.visibility =
+            if (vaiTro == "CHU_QUAN") View.VISIBLE else View.GONE
 
-            R.id.rbChuQuan -> {
-                binding.nhomEmail.visibility = View.VISIBLE
-                binding.nhomChuQuan.visibility = View.VISIBLE
-                binding.rbChuQuan.setBackgroundResource(R.drawable.bg_vai_tro_chon)
-                binding.rbChuQuan.setTextColor(getColor(R.color.xanh_foodgo))
-            }
+        binding.nhomTaiXe.visibility =
+            if (vaiTro == "TAI_XE") View.VISIBLE else View.GONE
 
-            R.id.rbTaiXe -> {
-                binding.nhomEmail.visibility = View.VISIBLE
-                binding.nhomTaiXe.visibility = View.VISIBLE
-                binding.rbTaiXe.setBackgroundResource(R.drawable.bg_vai_tro_chon)
-                binding.rbTaiXe.setTextColor(getColor(R.color.xanh_foodgo))
-            }
-        }
+        capNhatMauNut(
+            binding.rbKhachHang,
+            vaiTro == "KHACH_HANG"
+        )
+
+        capNhatMauNut(
+            binding.rbChuQuan,
+            vaiTro == "CHU_QUAN"
+        )
+
+        capNhatMauNut(
+            binding.rbTaiXe,
+            vaiTro == "TAI_XE"
+        )
     }
 
-    private fun xuLyDangNhap() {
-        binding.tvDangNhap.setOnClickListener {
-            startActivity(Intent(this, DangNhapActivity::class.java))
+    private fun capNhatMauNut(
+        nut: RadioButton,
+        duocChon: Boolean
+    ) {
+        if (duocChon) {
+            nut.setBackgroundResource(R.drawable.bg_vai_tro_chon)
+            nut.setTextColor(Color.parseColor("#16A34A"))
+        } else {
+            nut.setBackgroundResource(R.drawable.bg_vai_tro)
+            nut.setTextColor(Color.parseColor("#64748B"))
         }
     }
 
     private fun xuLyDangKy() {
         binding.btnDangKy.setOnClickListener {
-            kiemTraDuLieu()
+
+            val hoTen = binding.edtHoTen.text.toString().trim()
+
+            val soDienThoai =
+                binding.edtSoDienThoai.text.toString().trim()
+
+            val email =
+                binding.edtEmail.text.toString().trim()
+
+            val matKhau =
+                binding.edtMatKhau.text.toString()
+
+            val xacNhanMatKhau =
+                binding.edtXacNhanMatKhau.text.toString()
+
+            val tenQuan =
+                binding.edtTenQuan.text.toString().trim()
+
+            val diaChiQuan =
+                binding.edtDiaChiQuan.text.toString().trim()
+
+            val loaiPhuongTien =
+                binding.edtLoaiPhuongTien.text.toString().trim()
+
+            val bienSo =
+                binding.edtBienSo.text.toString().trim()
+
+            if (!kiemTraDuLieu(
+                    hoTen,
+                    soDienThoai,
+                    email,
+                    matKhau,
+                    xacNhanMatKhau,
+                    tenQuan,
+                    diaChiQuan,
+                    loaiPhuongTien,
+                    bienSo
+                )
+            ) {
+                return@setOnClickListener
+            }
+
+            if (!binding.cbDongYDieuKhoan.isChecked) {
+                thongBao("Vui lòng đồng ý với điều khoản sử dụng")
+                return@setOnClickListener
+            }
+
+            val taiKhoanMoi = TaiKhoan(
+                hoTen = hoTen,
+                soDienThoai = soDienThoai,
+                email = email.ifBlank { null },
+                matKhau = matKhau,
+                vaiTro = vaiTroDuocChon,
+                trangThai = if (vaiTroDuocChon == "CHU_QUAN") {
+                    "CHO_DUYET"
+                } else {
+                    "HOAT_DONG"
+                },
+                diaChi = if (vaiTroDuocChon == "CHU_QUAN") {
+                    diaChiQuan
+                } else {
+                    ""
+                },
+                loaiPhuongTien = loaiPhuongTien.ifBlank {
+                    "Xe máy"
+                },
+                bienSo = bienSo,
+                tenQuan = tenQuan,
+                diaChiQuan = diaChiQuan
+            )
+
+            binding.btnDangKy.isEnabled = false
+
+            lifecycleScope.launch {
+                try {
+                    val loi = TaiKhoanRepository.dangKy(
+                        taiKhoan = taiKhoanMoi,
+                        tenQuan = tenQuan,
+                        diaChiQuan = diaChiQuan
+                    )
+
+                    if (loi != null) {
+                        thongBao(loi)
+                        return@launch
+                    }
+
+                    thongBao(
+                        if (vaiTroDuocChon == "CHU_QUAN") {
+                            "Đăng ký thành công. Tài khoản đang chờ duyệt."
+                        } else {
+                            "Đăng ký tài khoản thành công"
+                        }
+                    )
+
+                    val taiKhoanDangNhap =
+                        email.ifBlank { soDienThoai }
+
+                    val intent = Intent(
+                        this@DangKyActivity,
+                        DangNhapActivity::class.java
+                    ).apply {
+                        putExtra(
+                            "tai_khoan_dang_ky",
+                            taiKhoanDangNhap
+                        )
+                    }
+
+                    startActivity(intent)
+                    finish()
+
+                } catch (e: Exception) {
+                    thongBao(
+                        "Đăng ký thất bại: ${e.message ?: "Lỗi kết nối"}"
+                    )
+                } finally {
+                    binding.btnDangKy.isEnabled = true
+                }
+            }
         }
     }
 
-    private fun kiemTraDuLieu() {
-        val hoTen = binding.edtHoTen.text.toString().trim()
-        val soDienThoai = binding.edtSoDienThoai.text.toString().trim()
-        val matKhau = binding.edtMatKhau.text.toString()
-        val xacNhanMatKhau = binding.edtXacNhanMatKhau.text.toString()
-
-        val vaiTroId = binding.rgVaiTro.checkedRadioButtonId
-        val laChuQuan = vaiTroId == R.id.rbChuQuan
-        val laTaiXe = vaiTroId == R.id.rbTaiXe
-        val laKhachHang = vaiTroId == R.id.rbKhachHang
+    private fun kiemTraDuLieu(
+        hoTen: String,
+        soDienThoai: String,
+        email: String,
+        matKhau: String,
+        xacNhanMatKhau: String,
+        tenQuan: String,
+        diaChiQuan: String,
+        loaiPhuongTien: String,
+        bienSo: String
+    ): Boolean {
 
         if (hoTen.length < 3) {
-            binding.edtHoTen.error = "Họ tên phải có ít nhất 3 ký tự"
+            binding.edtHoTen.error =
+                "Họ tên phải có ít nhất 3 ký tự"
             binding.edtHoTen.requestFocus()
-            return
+            return false
         }
 
         if (!soDienThoai.matches(Regex("^0[0-9]{9}$"))) {
-            binding.edtSoDienThoai.error = "Số điện thoại phải có 10 chữ số"
+            binding.edtSoDienThoai.error =
+                "Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0"
             binding.edtSoDienThoai.requestFocus()
-            return
+            return false
         }
 
-        var email = ""
+        if (vaiTroDuocChon != "KHACH_HANG") {
 
-        if (laChuQuan || laTaiXe) {
-            email = binding.edtEmail.text.toString().trim()
+            if (email.isBlank()) {
+                binding.edtEmail.error = "Vui lòng nhập email"
+                binding.edtEmail.requestFocus()
+                return false
+            }
 
-            if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            if (!android.util.Patterns.EMAIL_ADDRESS
+                    .matcher(email).matches()
+            ) {
                 binding.edtEmail.error = "Email không hợp lệ"
                 binding.edtEmail.requestFocus()
-                return
+                return false
             }
         }
 
         if (matKhau.length < 6) {
-            binding.edtMatKhau.error = "Mật khẩu phải có ít nhất 6 ký tự"
+            binding.edtMatKhau.error =
+                "Mật khẩu phải có ít nhất 6 ký tự"
             binding.edtMatKhau.requestFocus()
-            return
+            return false
         }
 
-        if (xacNhanMatKhau != matKhau) {
-            binding.edtXacNhanMatKhau.error = "Mật khẩu không khớp"
+        if (matKhau != xacNhanMatKhau) {
+            binding.edtXacNhanMatKhau.error =
+                "Mật khẩu xác nhận không khớp"
             binding.edtXacNhanMatKhau.requestFocus()
-            return
+            return false
         }
 
-        var tenQuan = ""
-        var diaChiQuan = ""
-        var loaiPhuongTien = ""
-        var bienSo = ""
+        if (vaiTroDuocChon == "CHU_QUAN") {
 
-        if (laChuQuan) {
-            tenQuan = binding.edtTenQuan.text.toString().trim()
-            diaChiQuan = binding.edtDiaChiQuan.text.toString().trim()
-
-            if (tenQuan.isEmpty()) {
-                binding.edtTenQuan.error = "Vui lòng nhập tên quán"
+            if (tenQuan.isBlank()) {
+                binding.edtTenQuan.error =
+                    "Vui lòng nhập tên quán"
                 binding.edtTenQuan.requestFocus()
-                return
+                return false
             }
 
-            if (diaChiQuan.isEmpty()) {
-                binding.edtDiaChiQuan.error = "Vui lòng nhập địa chỉ quán"
+            if (diaChiQuan.isBlank()) {
+                binding.edtDiaChiQuan.error =
+                    "Vui lòng nhập địa chỉ quán"
                 binding.edtDiaChiQuan.requestFocus()
-                return
+                return false
             }
         }
 
-        if (laTaiXe) {
-            loaiPhuongTien = binding.edtLoaiPhuongTien.text.toString().trim()
-            bienSo = binding.edtBienSo.text.toString().trim()
+        if (vaiTroDuocChon == "TAI_XE") {
 
-            if (loaiPhuongTien.isEmpty()) {
-                binding.edtLoaiPhuongTien.error = "Vui lòng nhập loại phương tiện"
+            if (loaiPhuongTien.isBlank()) {
+                binding.edtLoaiPhuongTien.error =
+                    "Vui lòng nhập loại phương tiện"
                 binding.edtLoaiPhuongTien.requestFocus()
-                return
+                return false
             }
 
-            if (bienSo.isEmpty()) {
-                binding.edtBienSo.error = "Vui lòng nhập biển số"
+            if (bienSo.isBlank()) {
+                binding.edtBienSo.error =
+                    "Vui lòng nhập biển số xe"
                 binding.edtBienSo.requestFocus()
-                return
+                return false
             }
         }
 
-        if (!binding.cbDongYDieuKhoan.isChecked) {
-            Toast.makeText(
-                this,
-                "Vui lòng đồng ý với điều khoản",
-                Toast.LENGTH_SHORT
-            ).show()
-            return
+        return true
+    }
+
+    private fun xuLyDangNhap() {
+        binding.tvDangNhap.setOnClickListener {
+            startActivity(
+                Intent(
+                    this,
+                    DangNhapActivity::class.java
+                )
+            )
+            finish()
         }
+    }
 
-        val role = when {
-            laKhachHang -> "KHACH_HANG"
-            laChuQuan -> "CHU_QUAN"
-            laTaiXe -> "TAI_XE"
-            else -> {
-                Toast.makeText(this, "Vui lòng chọn vai trò", Toast.LENGTH_SHORT).show()
-                return
-            }
-        }
-
-        val taiKhoanMoi = TaiKhoan(
-            id = "",
-            hoTen = hoTen,
-            soDienThoai = soDienThoai,
-            email = email,
-            matKhau = matKhau,
-            vaiTro = role,
-            tenQuan = tenQuan,
-            diaChiQuan = diaChiQuan,
-            loaiPhuongTien = loaiPhuongTien,
-            bienSo = bienSo
-        )
-
-        val loi = TaiKhoanRepository.dangKy(this, taiKhoanMoi)
-
-        if (loi != null) {
-            Toast.makeText(this, loi, Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        Toast.makeText(this, "Đăng ký tài khoản thành công", Toast.LENGTH_SHORT).show()
-
-        val intent = Intent(this, DangNhapActivity::class.java)
-        intent.putExtra("tai_khoan_dang_ky", email.ifBlank { soDienThoai })
-        startActivity(intent)
-        finish()
+    private fun thongBao(noiDung: String) {
+        Toast.makeText(
+            this,
+            noiDung,
+            Toast.LENGTH_LONG
+        ).show()
     }
 }

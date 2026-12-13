@@ -19,5 +19,18 @@
     <string name="tai_xe_mui_ten_muc">›</string>
     <string name="tai_xe_phuong_tien_chi_xem">Thông tin phương tiện hiện chỉ xem, chưa hỗ trợ cập nhật.</string>
     <string name="tai_xe_mat_khau_chua_ket_noi">Đổi mật khẩu sẽ được kết nối khi tích hợp đăng nhập.</string>
+    <string name="tai_xe_mo_ta_doi_mat_khau">Nhập mật khẩu hiện tại và mật khẩu mới (tối thiểu 6 ký tự).</string>
+    <string name="tai_xe_mat_khau_cu">Mật khẩu hiện tại</string>
+    <string name="tai_xe_mat_khau_moi">Mật khẩu mới</string>
+    <string name="tai_xe_xac_nhan_mat_khau_moi">Xác nhận mật khẩu mới</string>
+    <string name="tai_xe_huy_bo">Hủy</string>
+    <string name="tai_xe_luu_mat_khau">Cập nhật</string>
+    <string name="tai_xe_loi_nhap_mat_khau_cu">Vui lòng nhập mật khẩu hiện tại</string>
+    <string name="tai_xe_loi_mat_khau_ngan">Mật khẩu mới tối thiểu 6 ký tự</string>
+    <string name="tai_xe_loi_mat_khau_trung">Mật khẩu mới phải khác mật khẩu hiện tại</string>
+    <string name="tai_xe_loi_mat_khau_khong_khop">Mật khẩu xác nhận chưa khớp</string>
+    <string name="tai_xe_loi_sai_mat_khau_cu">Mật khẩu hiện tại không đúng</string>
+    <string name="tai_xe_doi_mat_khau_thanh_cong">Đổi mật khẩu thành công</string>
+    <string name="tai_xe_doi_mat_khau_that_bai">Chưa đổi được mật khẩu, vui lòng thử lại</string>
     <string name="tai_xe_quan_tri_chua_cau_hinh">Chưa cấu hình kênh liên hệ quản trị viên trong bản demo.</string>
 </resources>

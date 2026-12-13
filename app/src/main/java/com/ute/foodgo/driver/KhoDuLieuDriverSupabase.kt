@@ -1,6 +1,6 @@
 package com.ute.foodgo.driver
 
-import com.ute.foodgo.common.SupabaseClient
+import com.ute.foodgo.common.SupabaseClientProvider
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +23,7 @@ private data class TaiKhoanRow(
     @SerialName("ho_ten") val hoTen: String = "Tài xế",
     @SerialName("so_dien_thoai") val soDienThoai: String = "",
     val email: String? = null,
+    @SerialName("mat_khau") val matKhau: String = "",
     @SerialName("dang_truc_tuyen") val dangTrucTuyen: Boolean = false,
     @SerialName("danh_gia") val danhGia: Double = 4.9,
     @SerialName("da_xac_minh") val daXacMinh: Boolean = true,
@@ -95,6 +96,7 @@ private data class BaoCaoSuCoRow(
     @SerialName("ly_do") val lyDo: String = "",
     @SerialName("ghi_chu") val ghiChu: String = "",
     @SerialName("trang_thai") val trangThai: String = "CHO_XU_LY",
+    @SerialName("tao_luc") val taoLuc: String? = null,
 )
 
 @Serializable
@@ -142,13 +144,32 @@ data class ThongBaoSupabaseItem(
     val daDoc: Boolean,
 )
 
+enum class KetQuaDoiMatKhau {
+    THANH_CONG,
+    SAI_MAT_KHAU_CU,
+    LOI_HE_THONG,
+}
+
+data class ThongTinLienHeQuanTri(
+    val soDienThoai: String,
+    val email: String,
+)
+
+data class BaoCaoSuCoHienThi(
+    val phamVi: String,
+    val lyDo: String,
+    val ghiChu: String,
+    val trangThai: String,
+    val taoLuc: Long,
+)
+
 /**
  * Kho du lieu Supabase chinh thuc cho Actor Tai xe.
  * Tat ca thao tac doc/ghi dong bo truc tiep voi DB chung cua nhom 4 actor.
  */
 object KhoDuLieuDriverSupabase {
     private val muiGio = ZoneId.of("Asia/Ho_Chi_Minh")
-    private val postgrest get() = SupabaseClient.client.postgrest
+    private val postgrest get() = SupabaseClientProvider.client.postgrest
 
     // Cache nhe trong phien de popup/man con doc nhanh va giu thoi han dem nguoc on dinh
     private val deNghiGanNhat = ConcurrentHashMap<String, DeNghiChuyen>()
@@ -754,6 +775,56 @@ object KhoDuLieuDriverSupabase {
                 eq("tai_khoan_id", taiXeId)
                 eq("da_doc", false)
             }
+        }
+    }
+
+    suspend fun doiMatKhau(
+        taiXeId: String,
+        matKhauCu: String,
+        matKhauMoi: String,
+    ): KetQuaDoiMatKhau = withContext(Dispatchers.IO) {
+        runCatching {
+            val row = postgrest["tai_khoan"].select {
+                filter { eq("id", taiXeId) }
+            }.decodeSingleOrNull<TaiKhoanRow>() ?: return@withContext KetQuaDoiMatKhau.LOI_HE_THONG
+
+            if (row.matKhau != matKhauCu) {
+                return@withContext KetQuaDoiMatKhau.SAI_MAT_KHAU_CU
+            }
+            postgrest["tai_khoan"].update({
+                set("mat_khau", matKhauMoi)
+            }) {
+                filter { eq("id", taiXeId) }
+            }
+            KetQuaDoiMatKhau.THANH_CONG
+        }.getOrDefault(KetQuaDoiMatKhau.LOI_HE_THONG)
+    }
+
+    suspend fun taiLienHeQuanTri(): ThongTinLienHeQuanTri? = withContext(Dispatchers.IO) {
+        runCatching {
+            val admin = postgrest["tai_khoan"].select {
+                filter { eq("vai_tro", "ADMIN") }
+                limit(1)
+            }.decodeList<TaiKhoanRow>().firstOrNull() ?: return@withContext null
+            ThongTinLienHeQuanTri(
+                soDienThoai = admin.soDienThoai.trim(),
+                email = admin.email.orEmpty().trim(),
+            )
+        }.getOrNull()
+    }
+
+    suspend fun taiBaoCaoSuCoTheoChuyen(chuyenId: String): List<BaoCaoSuCoHienThi> = withContext(Dispatchers.IO) {
+        postgrest["bao_cao_su_co"].select {
+            filter { eq("chuyen_giao_id", chuyenId) }
+            order("tao_luc", Order.DESCENDING)
+        }.decodeList<BaoCaoSuCoRow>().map {
+            BaoCaoSuCoHienThi(
+                phamVi = it.phamVi,
+                lyDo = it.lyDo,
+                ghiChu = it.ghiChu,
+                trangThai = it.trangThai,
+                taoLuc = parseIsoMillis(it.taoLuc),
+            )
         }
     }
 

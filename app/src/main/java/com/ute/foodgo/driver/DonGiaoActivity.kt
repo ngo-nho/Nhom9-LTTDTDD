@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -25,6 +26,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.osmdroid.util.GeoPoint
 import java.text.NumberFormat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 class DonGiaoActivity : AppCompatActivity() {
@@ -94,6 +98,8 @@ class DonGiaoActivity : AppCompatActivity() {
                 thongBao(R.string.tai_xe_vi_tri_mau)
             }
         }
+        giaoDien.chiDuong.setOnClickListener { moChiDuongBanDoNgoai() }
+        giaoDien.baoCaoChoXuLy.setOnClickListener { xemBaoCaoSuCoDaGui() }
         giaoDien.goiQuan.setOnClickListener {
             val so = (if (laSupabase) chuyenSupabase?.deNghi?.soDienThoaiQuan else kho.chuyenVuaNhan?.soDienThoaiQuan)
                 ?.replace(" ", "")?.ifBlank { "0236000000" } ?: "0236000000"
@@ -236,6 +242,7 @@ class DonGiaoActivity : AppCompatActivity() {
 
         banDoOsm.isVisible = dungSupabase
         banDo.isVisible = !dungSupabase
+        chiDuong.isVisible = dungSupabase
         if (!dungSupabase) nhanBanDo.setText(R.string.tai_xe_ban_do_mau)
 
         val xong = buoc == BuocGiaoHang.HOAN_THANH
@@ -538,6 +545,67 @@ class DonGiaoActivity : AppCompatActivity() {
         try {
             startActivity(Intent(if (kieu == "tel") Intent.ACTION_DIAL else Intent.ACTION_SENDTO, Uri.parse("$kieu:$so")))
         } catch (_: ActivityNotFoundException) { thongBao(R.string.tai_xe_khong_co_ung_dung) }
+    }
+
+    private fun moChiDuongBanDoNgoai() {
+        val sb = chuyenSupabase ?: return
+        val chuyen = sb.deNghi
+        val (viDo, kinhDo, nhan) = if (sb.buocGiao == BuocGiaoHang.DEN_QUAN || sb.buocGiao == BuocGiaoHang.LAY_HANG) {
+            Triple(chuyen.viDoQuan, chuyen.kinhDoQuan, chuyen.tenQuan)
+        } else {
+            val don = chuyen.cacDon.getOrNull(sb.diemDangGiao) ?: chuyen.cacDon.last()
+            Triple(don.viDo, don.kinhDo, don.diaChi.ifBlank { don.tenKhach })
+        }
+        val uriChiDuong = Uri.parse("google.navigation:q=$viDo,$kinhDo")
+        val uriBanDo = Uri.parse("geo:$viDo,$kinhDo?q=$viDo,$kinhDo(${Uri.encode(nhan)})")
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, uriChiDuong))
+        } catch (_: ActivityNotFoundException) {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, uriBanDo))
+            } catch (_: ActivityNotFoundException) {
+                thongBao(R.string.tai_xe_khong_co_ung_dung)
+            }
+        }
+    }
+
+    private fun xemBaoCaoSuCoDaGui() {
+        if (!laSupabase) return
+        val chuyenId = chuyenSupabase?.maLuot ?: return
+        lifecycleScope.launch {
+            val danhSach = runCatching {
+                KhoDuLieuDriverSupabase.taiBaoCaoSuCoTheoChuyen(chuyenId)
+            }.getOrDefault(emptyList())
+            if (danhSach.isEmpty() || isFinishing) return@launch
+            val dinhDang = DateTimeFormatter.ofPattern("dd/MM · HH:mm", Locale.forLanguageTag("vi-VN"))
+                .withZone(ZoneId.of("Asia/Ho_Chi_Minh"))
+            val noiDung = danhSach.joinToString("\n\n") { bc ->
+                val phamVi = if (bc.phamVi == "ca_chuyen") getString(R.string.tai_xe_ca_chuyen) else "#${bc.phamVi}"
+                val trangThai = when (bc.trangThai) {
+                    "DANG_XU_LY" -> getString(R.string.tai_xe_su_co_trang_thai_dang)
+                    "DA_XU_LY" -> getString(R.string.tai_xe_su_co_trang_thai_xong)
+                    else -> getString(R.string.tai_xe_su_co_trang_thai_cho)
+                }
+                val lyDo = when (bc.lyDo) {
+                    "xe" -> getString(R.string.tai_xe_ly_do_xe)
+                    "khach" -> getString(R.string.tai_xe_ly_do_khach)
+                    "quan" -> getString(R.string.tai_xe_ly_do_quan)
+                    else -> getString(R.string.tai_xe_ly_do_khac)
+                }
+                val gio = if (bc.taoLuc > 0) dinhDang.format(Instant.ofEpochMilli(bc.taoLuc)) else ""
+                buildString {
+                    append("$phamVi · $trangThai")
+                    if (gio.isNotBlank()) append(" ($gio)")
+                    append("\nLý do: $lyDo")
+                    if (bc.ghiChu.isNotBlank()) append("\nGhi chú: ${bc.ghiChu}")
+                }
+            }
+            AlertDialog.Builder(this@DonGiaoActivity)
+                .setTitle(R.string.tai_xe_danh_sach_su_co_tieu_de)
+                .setMessage(noiDung)
+                .setPositiveButton(R.string.tai_xe_dong_bao_cao, null)
+                .show()
+        }
     }
 
     private fun veTrangChu() {

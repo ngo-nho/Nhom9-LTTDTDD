@@ -19,6 +19,11 @@
     <string name="tai_xe_khoang_cach_thuc_te">Cách quán %1$s · dự kiến %2$d phút</string>
     <string name="tai_xe_da_dinh_vi_gps">Đã căn giữa theo vị trí GPS của bạn</string>
     <string name="tai_xe_chua_cap_quyen_gps">Chưa cấp quyền vị trí, đang hiển thị tọa độ mặc định</string>
+    <string name="tai_xe_mo_chi_duong">Chỉ đường ↗</string>
+    <string name="tai_xe_danh_sach_su_co_tieu_de">Báo cáo sự cố đã gửi</string>
+    <string name="tai_xe_su_co_trang_thai_cho">Chờ xử lý</string>
+    <string name="tai_xe_su_co_trang_thai_dang">Đang xử lý</string>
+    <string name="tai_xe_su_co_trang_thai_xong">Đã xử lý</string>
     <string name="tai_xe_ve_vi_tri">Định vị vị trí hiện tại</string>
     <string name="tai_xe_vi_tri_mau">Đây là lộ trình minh họa, chưa dùng vị trí thực tế.</string>
     <string name="tai_xe_khoang_cach_quan">Cách quán 600 m · khoảng cách minh họa</string>
