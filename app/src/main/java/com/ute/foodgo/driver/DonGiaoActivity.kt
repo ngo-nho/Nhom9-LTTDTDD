@@ -101,7 +101,10 @@ class DonGiaoActivity : AppCompatActivity() {
         giaoDien.chiDuong.setOnClickListener { moChiDuongBanDoNgoai() }
         giaoDien.baoCaoChoXuLy.setOnClickListener { xemBaoCaoSuCoDaGui() }
         giaoDien.goiQuan.setOnClickListener {
-            val so = (if (laSupabase) chuyenSupabase?.deNghi?.soDienThoaiQuan else kho.chuyenVuaNhan?.soDienThoaiQuan)
+            val so = (if (laSupabase) {
+                chuyenSupabase?.donLayHangKeTiep?.soDienThoaiQuan?.takeIf { it.isNotBlank() }
+                    ?: chuyenSupabase?.deNghi?.soDienThoaiQuan
+            } else kho.chuyenVuaNhan?.soDienThoaiQuan)
                 ?.replace(" ", "")?.ifBlank { "0236000000" } ?: "0236000000"
             moLienHe("tel", so)
         }
@@ -253,11 +256,24 @@ class DonGiaoActivity : AppCompatActivity() {
         val don = chuyen.cacDon[diem]
         val soDonDaGiao = if (dungSupabase) sb!!.soDonDaGiao else kho.soDonDaGiao
 
+        val giaoChungMotKhach = chuyen.laGhepDaQuan || chuyen.cungMotKhach
+        val tongCanThuChuyen = chuyen.cacDon.sumOf { it.canThu }
+
         maChuyen.text = if (chuyen.ghep) getString(R.string.tai_xe_ma_chuyen, chuyen.maHienThi)
             else getString(R.string.tai_xe_ma_don, don.ma)
         trangThaiChuyen.setText(trangThaiTheoBuoc(buoc))
-        loaiChuyen.setText(if (chuyen.ghep) R.string.tai_xe_ghep else R.string.tai_xe_hoa_toc)
+        loaiChuyen.text = when {
+            chuyen.laGhepDaQuan -> "Chuyến ghép đa quán (${chuyen.cacDon.size} quán)"
+            chuyen.ghep -> getString(R.string.tai_xe_ghep)
+            else -> getString(R.string.tai_xe_hoa_toc)
+        }
         huongDan.text = when {
+            chuyen.laGhepDaQuan && buoc == BuocGiaoHang.DEN_QUAN ->
+                "Đi lấy món lần lượt tại ${chuyen.tenCacQuanTomTat}, sau đó giao cùng lúc cho 1 khách."
+            chuyen.laGhepDaQuan && dangLay ->
+                "Tick xác nhận sau khi nhận đủ món ở từng quán (mỗi quán hoàn tất sẽ tự báo cho khách)."
+            giaoChungMotKhach && dangGiao ->
+                "Giao cùng lúc ${chuyen.cacDon.size} đơn (${chuyen.tenCacQuanTomTat}) cho khách ${don.tenKhach}."
             dangLay -> getString(R.string.tai_xe_huong_dan_lay)
             dangGiao && chuyen.ghep -> getString(R.string.tai_xe_huong_dan_giao)
             else -> getString(R.string.tai_xe_tom_tat_tien_do, getString(trangThaiTheoBuoc(buoc)), soDonDaGiao, chuyen.cacDon.size)
@@ -272,7 +288,7 @@ class DonGiaoActivity : AppCompatActivity() {
 
         veTienDo(buoc)
         cacDiemGiao.removeAllViews()
-        cacDiemGiao.isVisible = chuyen.ghep && (dangGiao || xong)
+        cacDiemGiao.isVisible = chuyen.ghep && !giaoChungMotKhach && (dangGiao || xong)
         if (cacDiemGiao.isVisible) chuyen.cacDon.forEachIndexed { viTri, diemGiao ->
             val hang = ItemTaiXeDiemGiaoBinding.inflate(layoutInflater, cacDiemGiao, false)
             val daGiaoDiem = if (dungSupabase) diemGiao.daGiao else kho.daGiao(viTri)
@@ -292,16 +308,41 @@ class DonGiaoActivity : AppCompatActivity() {
 
         thongTinQuan.isVisible = !dangGiao && !xong
         quanSanSang.isVisible = dangLay
-        tenQuan.text = chuyen.tenQuan
-        diaChiQuan.text = chuyen.diaChiQuan
+        val quanTiepTheo = sb?.donLayHangKeTiep
+        if (chuyen.laGhepDaQuan && quanTiepTheo != null) {
+            val soDaLay = chuyen.cacDon.count { it.daLayHang }
+            tenQuan.text = if (dangLay) {
+                "Quán cần lấy ($soDaLay/${chuyen.cacDon.size}): ${quanTiepTheo.tenQuan}"
+            } else {
+                chuyen.tenCacQuanTomTat
+            }
+            diaChiQuan.text = if (dangLay) quanTiepTheo.diaChiQuan else chuyen.diaChiQuan
+        } else {
+            tenQuan.text = chuyen.tenQuan
+            diaChiQuan.text = chuyen.diaChiQuan
+        }
 
         cacDonLayHang.removeAllViews()
         cacDonLayHang.isVisible = dangLay
         if (dangLay) chuyen.cacDon.forEachIndexed { viTri, donLay ->
             val hang = ItemTaiXeDonLayHangBinding.inflate(layoutInflater, cacDonLayHang, false)
-            hang.maDon.text = getString(R.string.tai_xe_ma_don, donLay.ma)
-            hang.monAn.text = donLay.monAn
+            hang.maDon.text = if (chuyen.laGhepDaQuan) {
+                "Quán ${viTri + 1}: ${donLay.tenQuan.ifBlank { chuyen.tenQuan }} · #${donLay.ma}"
+            } else {
+                getString(R.string.tai_xe_ma_don, donLay.ma)
+            }
+            hang.monAn.text = buildString {
+                if (chuyen.laGhepDaQuan && donLay.diaChiQuan.isNotBlank()) {
+                    append("Địa chỉ: ${donLay.diaChiQuan}\n")
+                }
+                append(donLay.monAn)
+            }
             hang.nhanXanh.isVisible = donLay.khongLayNhua
+            hang.daNhanDu.text = if (chuyen.laGhepDaQuan) {
+                "Đã lấy đủ món tại ${donLay.tenQuan.ifBlank { "Quán ${viTri + 1}" }}"
+            } else {
+                getString(R.string.tai_xe_xac_nhan_du_hang)
+            }
             hang.daNhanDu.isChecked = if (dungSupabase) donLay.daLayHang else kho.daLay(viTri)
             hang.daNhanDu.setOnCheckedChangeListener { _, daNhan ->
                 if (dungSupabase) {
@@ -320,29 +361,47 @@ class DonGiaoActivity : AppCompatActivity() {
         diaChiKhach.text = don.diaChi
         tieuDeMon.isVisible = !dangLay && !xong
         monDonHienTai.isVisible = !dangLay && !xong
-        monDonHienTai.text = if (dangGiao) don.monAn else chuyen.cacDon.joinToString("\n\n") {
-            getString(R.string.tai_xe_ma_don, it.ma) + "\n" + it.monAn
+        monDonHienTai.text = if (dangGiao && !giaoChungMotKhach) {
+            don.monAn
+        } else {
+            chuyen.cacDon.joinToString("\n\n") { itemDon ->
+                val tieuDeItem = if (chuyen.laGhepDaQuan) {
+                    "${itemDon.tenQuan.ifBlank { chuyen.tenQuan }} · #${itemDon.ma}"
+                } else {
+                    getString(R.string.tai_xe_ma_don, itemDon.ma)
+                }
+                "$tieuDeItem\n${itemDon.monAn}"
+            }
         }
-        val thuNhapHienThi = if (dangGiao && chuyen.ghep) don.thuNhapTaiXe else chuyen.thuNhapDuKien
+        val thuNhapHienThi = if (dangGiao && chuyen.ghep && !giaoChungMotKhach) don.thuNhapTaiXe else chuyen.thuNhapDuKien
         thuNhap.text = getString(when {
             xong -> R.string.tai_xe_thu_nhap_da_nhan
-            dangGiao -> R.string.tai_xe_thu_nhap_don_hien_tai
+            dangGiao && !giaoChungMotKhach -> R.string.tai_xe_thu_nhap_don_hien_tai
             else -> R.string.tai_xe_du_kien_nhan
         }, tien(thuNhapHienThi))
         canThu.text = when {
-            xong -> getString(R.string.tai_xe_da_thu_tien, tien(chuyen.cacDon.sumOf { it.canThu }))
+            xong -> getString(R.string.tai_xe_da_thu_tien, tien(tongCanThuChuyen))
+            dangGiao && giaoChungMotKhach && tongCanThuChuyen == 0 -> getString(R.string.tai_xe_da_tra_truoc)
+            dangGiao && giaoChungMotKhach -> getString(R.string.tai_xe_tong_can_thu, tien(tongCanThuChuyen))
             dangGiao && don.daThanhToan -> getString(R.string.tai_xe_da_tra_truoc)
             dangGiao -> getString(R.string.tai_xe_tien_can_thu, tien(don.canThu))
-            else -> getString(R.string.tai_xe_tong_can_thu, tien(chuyen.cacDon.sumOf { it.canThu }))
+            else -> getString(R.string.tai_xe_tong_can_thu, tien(tongCanThuChuyen))
         }
 
         xacNhanThuTien.setOnCheckedChangeListener(null)
-        xacNhanThuTien.isVisible = dangGiao && don.canThu > 0
-        xacNhanThuTien.text = getString(R.string.tai_xe_xac_nhan_da_thu, tien(don.canThu))
-        xacNhanThuTien.isChecked = if (dungSupabase) don.daThuTienMat else kho.daThu(diem)
+        val tienCanThuHienTai = if (giaoChungMotKhach) tongCanThuChuyen else don.canThu
+        xacNhanThuTien.isVisible = dangGiao && tienCanThuHienTai > 0
+        xacNhanThuTien.text = getString(R.string.tai_xe_xac_nhan_da_thu, tien(tienCanThuHienTai))
+        xacNhanThuTien.isChecked = if (dungSupabase) {
+            if (giaoChungMotKhach) chuyen.cacDon.filter { it.canThu > 0 }.all { it.daThuTienMat } else don.daThuTienMat
+        } else kho.daThu(diem)
         xacNhanThuTien.setOnCheckedChangeListener { _, daThu ->
             if (dungSupabase) {
-                capNhatDaThuSupabase(diem, don.ma, daThu)
+                if (giaoChungMotKhach) {
+                    capNhatDaThuTatCaSupabase(daThu)
+                } else {
+                    capNhatDaThuSupabase(diem, don.ma, daThu)
+                }
             } else {
                 kho.danhDauThu(diem, daThu)
                 capNhatNut()
@@ -362,7 +421,15 @@ class DonGiaoActivity : AppCompatActivity() {
         val mocTuyen = buildList {
             add(GeoPoint(viTriHienTai.viDo, viTriHienTai.kinhDo))
             if (buoc == BuocGiaoHang.DEN_QUAN || buoc == BuocGiaoHang.LAY_HANG) {
-                add(GeoPoint(chuyen.viDoQuan, chuyen.kinhDoQuan))
+                if (chuyen.laGhepDaQuan) {
+                    val cacQuanChuaLay = chuyen.cacDon.filter { !it.daLayHang }.ifEmpty { listOf(chuyen.cacDon.last()) }
+                    cacQuanChuaLay.forEach { add(GeoPoint(it.viDoQuan, it.kinhDoQuan)) }
+                } else {
+                    add(GeoPoint(chuyen.viDoQuan, chuyen.kinhDoQuan))
+                }
+            } else if (chuyen.laGhepDaQuan || chuyen.cungMotKhach) {
+                val kh = chuyen.cacDon.first()
+                add(GeoPoint(kh.viDo, kh.kinhDo))
             } else {
                 val donChuaGiao = chuyen.cacDon.drop(diem).ifEmpty { listOf(chuyen.cacDon.last()) }
                 donChuaGiao.forEach { add(GeoPoint(it.viDo, it.kinhDo)) }
@@ -387,11 +454,40 @@ class DonGiaoActivity : AppCompatActivity() {
 
     private fun capNhatDaLaySupabase(viTri: Int, donId: String, daLay: Boolean) {
         val sb = chuyenSupabase ?: return
+        val donCu = sb.deNghi.cacDon.getOrNull(viTri)
         val dsMoi = sb.deNghi.cacDon.mapIndexed { idx, d -> if (idx == viTri) d.copy(daLayHang = daLay) else d }
+        chuyenSupabase = sb.copy(deNghi = sb.deNghi.copy(cacDon = dsMoi))
+        capNhatQuanLayKeTiep()
+        capNhatNut()
+        capNhatBanDoOsm()
+        lifecycleScope.launch {
+            runCatching { KhoDuLieuDriverSupabase.capNhatDaLayDon(donId, daLay, donCu) }
+        }
+    }
+
+    private fun capNhatQuanLayKeTiep() {
+        val chuyen = chuyenSupabase ?: return
+        if (!chuyen.deNghi.laGhepDaQuan || chuyen.buocGiao != BuocGiaoHang.LAY_HANG) return
+        val cacDon = chuyen.deNghi.cacDon
+        val soDaLay = cacDon.count { it.daLayHang }
+        val tiepTheo = chuyen.donLayHangKeTiep
+        giaoDien.tenQuan.text = if (soDaLay == cacDon.size) {
+            "Đã lấy đủ $soDaLay/${cacDon.size} quán"
+        } else {
+            "Quán cần lấy ($soDaLay/${cacDon.size}): ${tiepTheo?.tenQuan.orEmpty()}"
+        }
+        giaoDien.diaChiQuan.text = tiepTheo?.diaChiQuan ?: chuyen.deNghi.diaChiQuan
+    }
+
+    private fun capNhatDaThuTatCaSupabase(daThu: Boolean) {
+        val sb = chuyenSupabase ?: return
+        val dsMoi = sb.deNghi.cacDon.map { d -> if (d.canThu > 0) d.copy(daThuTienMat = daThu) else d }
         chuyenSupabase = sb.copy(deNghi = sb.deNghi.copy(cacDon = dsMoi))
         capNhatNut()
         lifecycleScope.launch {
-            runCatching { KhoDuLieuDriverSupabase.capNhatDaLayDon(donId, daLay) }
+            dsMoi.filter { it.canThu > 0 }.forEach { d ->
+                runCatching { KhoDuLieuDriverSupabase.capNhatDaThuTien(d.ma, daThu) }
+            }
         }
     }
 
@@ -413,18 +509,27 @@ class DonGiaoActivity : AppCompatActivity() {
         val buoc = if (dungSupabase) sb!!.buocGiao else kho.buocGiao
         val diem = if (dungSupabase) sb!!.diemDangGiao else kho.diemDangGiao
 
+        val giaoChungMotKhach = chuyen.laGhepDaQuan || chuyen.cungMotKhach
         giaoDien.xacNhan.text = when (buoc) {
-            BuocGiaoHang.DEN_QUAN -> getString(R.string.tai_xe_da_den_quan)
-            BuocGiaoHang.LAY_HANG -> getString(R.string.tai_xe_da_lay_hang)
-            BuocGiaoHang.GIAO_HANG -> if (chuyen.ghep) getString(R.string.tai_xe_xac_nhan_giao_diem, diem + 1)
-                else getString(R.string.tai_xe_giao_thanh_cong)
+            BuocGiaoHang.DEN_QUAN -> if (chuyen.laGhepDaQuan) "Đã đến quán · Bắt đầu lấy món" else getString(R.string.tai_xe_da_den_quan)
+            BuocGiaoHang.LAY_HANG -> if (chuyen.laGhepDaQuan) "Đã lấy đủ ${chuyen.cacDon.size} quán · Bắt đầu giao" else getString(R.string.tai_xe_da_lay_hang)
+            BuocGiaoHang.GIAO_HANG -> when {
+                giaoChungMotKhach -> "Xác nhận giao thành công (${chuyen.cacDon.size} quán)"
+                chuyen.ghep -> getString(R.string.tai_xe_xac_nhan_giao_diem, diem + 1)
+                else -> getString(R.string.tai_xe_giao_thanh_cong)
+            }
             BuocGiaoHang.HOAN_THANH -> getString(R.string.tai_xe_xem_tong_ket)
         }
         giaoDien.xacNhan.isEnabled = !dangXuLy && when (buoc) {
             BuocGiaoHang.LAY_HANG -> if (dungSupabase) chuyen.cacDon.all { it.daLayHang } else chuyen.cacDon.indices.all { kho.daLay(it) }
             BuocGiaoHang.GIAO_HANG -> {
-                val don = chuyen.cacDon[diem]
-                don.canThu == 0 || (if (dungSupabase) don.daThuTienMat else kho.daThu(diem))
+                if (giaoChungMotKhach && dungSupabase) {
+                    val donCod = chuyen.cacDon.filter { it.canThu > 0 }
+                    donCod.isEmpty() || donCod.all { it.daThuTienMat }
+                } else {
+                    val don = chuyen.cacDon[diem]
+                    don.canThu == 0 || (if (dungSupabase) don.daThuTienMat else kho.daThu(diem))
+                }
             }
             else -> true
         }
@@ -454,8 +559,13 @@ class DonGiaoActivity : AppCompatActivity() {
                     BuocGiaoHang.DEN_QUAN -> KhoDuLieuDriverSupabase.xacNhanDenQuan(sb) to false
                     BuocGiaoHang.LAY_HANG -> KhoDuLieuDriverSupabase.xacNhanBatDauGiao(sb, taiXeId) to false
                     BuocGiaoHang.GIAO_HANG -> {
-                        val don = sb.deNghi.cacDon[sb.diemDangGiao]
-                        KhoDuLieuDriverSupabase.xacNhanGiaoDon(taiXeId, sb, don, don.daThuTienMat)
+                        if (sb.deNghi.laGhepDaQuan || sb.deNghi.cungMotKhach) {
+                            val daThu = sb.deNghi.cacDon.filter { it.canThu > 0 }.all { it.daThuTienMat }
+                            KhoDuLieuDriverSupabase.xacNhanGiaoTatCaChoMotKhach(taiXeId, sb, daThu)
+                        } else {
+                            val don = sb.deNghi.cacDon[sb.diemDangGiao]
+                            KhoDuLieuDriverSupabase.xacNhanGiaoDon(taiXeId, sb, don, don.daThuTienMat)
+                        }
                     }
                     else -> sb to false
                 }
@@ -551,7 +661,12 @@ class DonGiaoActivity : AppCompatActivity() {
         val sb = chuyenSupabase ?: return
         val chuyen = sb.deNghi
         val (viDo, kinhDo, nhan) = if (sb.buocGiao == BuocGiaoHang.DEN_QUAN || sb.buocGiao == BuocGiaoHang.LAY_HANG) {
-            Triple(chuyen.viDoQuan, chuyen.kinhDoQuan, chuyen.tenQuan)
+            val quanKe = sb.donLayHangKeTiep
+            if (chuyen.laGhepDaQuan && quanKe != null) {
+                Triple(quanKe.viDoQuan, quanKe.kinhDoQuan, quanKe.tenQuan.ifBlank { chuyen.tenQuan })
+            } else {
+                Triple(chuyen.viDoQuan, chuyen.kinhDoQuan, chuyen.tenQuan)
+            }
         } else {
             val don = chuyen.cacDon.getOrNull(sb.diemDangGiao) ?: chuyen.cacDon.last()
             Triple(don.viDo, don.kinhDo, don.diaChi.ifBlank { don.tenKhach })

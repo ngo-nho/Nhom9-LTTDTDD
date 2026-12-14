@@ -9,7 +9,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.ute.foodgo.R
+import com.ute.foodgo.common.DonGhepHelper
 import com.ute.foodgo.common.PhienDangNhap
+import com.ute.foodgo.common.ThongBaoRealtimeHelper
 import com.ute.foodgo.data.repository.DonHangRepository as DonHangSupabaseRepository
 import com.ute.foodgo.data.repository.QuanAnRepository
 import com.ute.foodgo.databinding.ActivityHuyDonHangBinding
@@ -23,6 +25,7 @@ class HuyDonHangActivity : AppCompatActivity() {
     private var lyDoChon = "Đổi ý / Đặt nhầm món"
     private var dangHuy = false
     private var maDonHienTai = ""
+    private var maNhomGhep: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,6 +33,7 @@ class HuyDonHangActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         maDonHienTai = intent.getStringExtra("MA_DON").orEmpty()
+        maNhomGhep = intent.getStringExtra("MA_NHOM_GHEP")?.takeIf { it.isNotBlank() }
         val tenQuanIntent = intent.getStringExtra("TEN_QUAN").orEmpty()
         val tenMonIntent = intent.getStringExtra("TEN_MON").orEmpty()
         val soLuongIntent = intent.getIntExtra("SO_LUONG", 0)
@@ -154,7 +158,35 @@ class HuyDonHangActivity : AppCompatActivity() {
                         .orEmpty()
                 }
 
-                if (idCanHuy.isNotBlank()) {
+                val quanMap = runCatching { QuanAnRepository.getAll().associateBy { it.id } }.getOrDefault(emptyMap())
+                val cacDonCanHuy = if (!maNhomGhep.isNullOrBlank()) {
+                    val taiKhoan = PhienDangNhap.layTaiKhoanHienTai(this@HuyDonHangActivity)
+                    val dsKhach = if (taiKhoan != null) DonHangSupabaseRepository.getByKhachHangId(taiKhoan.id)
+                    else DonHangSupabaseRepository.getAll()
+                    dsKhach.filter {
+                        DonGhepHelper.tachMaNhomTuGhiChu(it.ghiChu) == maNhomGhep && it.trangThai == "CHO_XAC_NHAN"
+                    }.ifEmpty { listOfNotNull(idCanHuy.takeIf { it.isNotBlank() }?.let { DonHangSupabaseRepository.getById(it) }) }
+                } else {
+                    listOfNotNull(idCanHuy.takeIf { it.isNotBlank() }?.let { DonHangSupabaseRepository.getById(it) })
+                }
+
+                cacDonCanHuy.forEach { don ->
+                    DonHangSupabaseRepository.huyDonHang(
+                        id = don.id,
+                        lyDoHuy = lyDoCuoi,
+                        nguoiHuy = "KHACH_HANG"
+                    )
+                    val quan = quanMap[don.quanId]
+                    ThongBaoRealtimeHelper.gui(
+                        taiKhoanId = quan?.chuQuanId,
+                        loai = "HUY",
+                        tieuDe = "Khách đã hủy đơn #${don.id}",
+                        noiDung = "Khách ${don.tenKhach} đã hủy đơn #${don.id}. Lý do: $lyDoCuoi",
+                        maDich = don.id,
+                    )
+                }
+
+                if (cacDonCanHuy.isEmpty() && idCanHuy.isNotBlank()) {
                     DonHangSupabaseRepository.huyDonHang(
                         id = idCanHuy,
                         lyDoHuy = lyDoCuoi,

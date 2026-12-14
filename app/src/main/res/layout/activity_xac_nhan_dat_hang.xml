@@ -127,10 +127,11 @@
                 </LinearLayout>
 
                 <TextView
+                    android:id="@+id/tvMoTaGiaoGhep"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Giao ghép thông minh cùng tuyến • Tiết kiệm phí &amp; thân thiện môi trường"
+                    android:text="Quán làm xong giao ngay • Tiết kiệm phí"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -169,6 +170,7 @@
                 </LinearLayout>
 
                 <TextView
+                    android:id="@+id/tvMoTaGiaoHoaToc"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"

@@ -403,9 +403,11 @@ class TrangChuActivity : AppCompatActivity() {
         moTaNhanDon.setTextColor(mau(if (bat) R.color.tai_xe_trang else R.color.tai_xe_chu_phu))
 
         chuyenDangThucHien.root.isVisible = coChuyen
-        chuyenDangThucHien.loaiChuyenDangThucHien.setText(
-            if (daNhan?.ghep == false) R.string.tai_xe_hoa_toc else R.string.tai_xe_ghep
-        )
+        chuyenDangThucHien.loaiChuyenDangThucHien.text = when {
+            daNhan?.laGhepDaQuan == true -> "Chuyến ghép đa quán (${daNhan.cacDon.size} quán)"
+            daNhan?.ghep == true -> getString(R.string.tai_xe_ghep)
+            else -> getString(R.string.tai_xe_hoa_toc)
+        }
         chuyenDangThucHien.tienDoChuyen.text = if (daNhan != null)
             getString(R.string.tai_xe_tom_tat_tien_do, getString(when (buocHienTai) {
                 BuocGiaoHang.DEN_QUAN -> R.string.tai_xe_dang_den_quan
@@ -445,11 +447,15 @@ class TrangChuActivity : AppCompatActivity() {
 
     private fun themCard(deNghi: DeNghiChuyen) {
         val card = ItemTaiXeDeNghiChuyenBinding.inflate(layoutInflater, giaoDien.danhSach, false)
-        val nhanLoai = getString(if (deNghi.ghep) R.string.tai_xe_ghep else R.string.tai_xe_hoa_toc)
+        val nhanLoai = when {
+            deNghi.laGhepDaQuan -> "Ghép đa quán (${deNghi.cacDon.size} quán)"
+            deNghi.ghep -> getString(R.string.tai_xe_ghep)
+            else -> getString(R.string.tai_xe_hoa_toc)
+        }
         card.loaiChuyen.text = if (deNghi.duocAdminDieuPhoi) {
             getString(R.string.tai_xe_dieu_phoi_nhan, nhanLoai)
         } else nhanLoai
-        card.tenQuan.text = deNghi.tenQuan
+        card.tenQuan.text = deNghi.tenCacQuanTomTat
         if (laSupabase) {
             card.khoangCach.text = getString(
                 R.string.tai_xe_khoang_cach_thuc_te_card,
@@ -459,7 +465,11 @@ class TrangChuActivity : AppCompatActivity() {
         } else {
             card.khoangCach.setText(if (deNghi.ghep) R.string.tai_xe_khoang_cach_ghep else R.string.tai_xe_khoang_cach_don)
         }
-        card.loTrinh.setText(if (deNghi.ghep) R.string.tai_xe_tuyen_ghep else R.string.tai_xe_tuyen_don)
+        card.loTrinh.text = when {
+            deNghi.laGhepDaQuan -> "Lấy ${deNghi.cacDon.size} quán → Giao 1 khách (${deNghi.cacDon.first().tenKhach})"
+            deNghi.ghep -> getString(R.string.tai_xe_tuyen_ghep)
+            else -> getString(R.string.tai_xe_tuyen_don)
+        }
         val tien = NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN"))
             .format(deNghi.thuNhapDuKien) + "đ"
         card.thuNhap.text = getString(R.string.tai_xe_du_kien_nhan, tien)

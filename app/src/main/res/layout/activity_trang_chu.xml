@@ -229,7 +229,14 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Card Quán Ăn Ngon -> ChiTietQuanActivity -->
+            <!-- Danh sách quán tải động từ Supabase -->
+            <LinearLayout
+                android:id="@+id/containerQuanAn"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <!-- Card Quán Ăn Ngon -> ChiTietQuanActivity (fallback ẩn khi đã tải Supabase) -->
             <LinearLayout
                 android:id="@+id/cardQuanAnNgon"
                 android:layout_width="match_parent"
@@ -369,6 +376,30 @@
 
         </LinearLayout>
     </ScrollView>
+
+    <!-- Thanh Giỏ hàng / Giỏ hàng tổng hợp nổi (hiện khi có món trong giỏ) -->
+    <LinearLayout
+        android:id="@+id/barGioHangTrangChu"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/white"
+        android:elevation="6dp"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="8dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/btnMoGioHangTrangChu"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:background="@drawable/bg_button_pill"
+            android:gravity="center"
+            android:paddingHorizontal="16dp"
+            android:text="Giỏ hàng • 1 món • 45.000đ"
+            android:textColor="@color/white"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
     <!-- Bottom Navigation 4 tab -->
     <LinearLayout

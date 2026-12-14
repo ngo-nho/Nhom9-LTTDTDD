@@ -266,7 +266,7 @@ create index if not exists idx_thong_bao_user on public.thong_bao (tai_khoan_id,
 -- CAC HAM RPC DONG BO AN TOAN GIUA 4 ACTOR
 -- ============================================================================
 
--- RPC 1: Tai xe nhan chuyen (don le 1 don hoac chuyen ghep 2 don cung quan)
+-- RPC 1: Tai xe nhan chuyen (don le 1 don hoac chuyen ghep da quan kieu GrabMore)
 create or replace function public.tai_xe_nhan_chuyen(
     p_tai_xe_id text,
     p_don_ids text[]
@@ -277,18 +277,16 @@ as $$
 declare
     v_so_don integer;
     v_quan_id text;
-    v_so_quan integer;
     v_dang_co_chuyen boolean;
     v_chuyen_id text;
     v_ma_hien_thi text;
     v_la_ghep boolean;
-    v_thu_nhap_moi_don integer;
     v_tong_thu_nhap integer;
     v_duoc_dieu_phoi boolean;
     v_don_id text;
     v_thu_tu integer := 1;
 begin
-    if p_don_ids is null or array_length(p_don_ids, 1) is null or array_length(p_don_ids, 1) < 1 or array_length(p_don_ids, 1) > 2 then
+    if p_don_ids is null or array_length(p_don_ids, 1) is null or array_length(p_don_ids, 1) < 1 or array_length(p_don_ids, 1) > 5 then
         raise exception 'SO_DON_KHONG_HOP_LE';
     end if;
 
@@ -309,8 +307,8 @@ begin
       and (tai_xe_id is null or tai_xe_id = p_tai_xe_id)
     for update;
 
-    select count(*), count(distinct quan_id), min(quan_id), bool_or(tai_xe_id = p_tai_xe_id)
-    into v_so_don, v_so_quan, v_quan_id, v_duoc_dieu_phoi
+    select count(*), min(quan_id), coalesce(sum(case when thu_nhap_tai_xe > 0 then thu_nhap_tai_xe else 9000 end), 0), bool_or(tai_xe_id = p_tai_xe_id)
+    into v_so_don, v_quan_id, v_tong_thu_nhap, v_duoc_dieu_phoi
     from public.don_hang
     where id = any(p_don_ids)
       and trang_thai = 'CHO_TAI_XE'
@@ -321,13 +319,10 @@ begin
         raise exception 'DON_KHONG_CON_KHA_DUNG';
     end if;
 
-    if v_so_quan <> 1 then
-        raise exception 'DON_GHEP_PHAI_CUNG_QUAN';
-    end if;
-
     v_la_ghep := v_so_don > 1;
-    v_thu_nhap_moi_don := case when v_la_ghep then 6000 else 15000 end;
-    v_tong_thu_nhap := v_thu_nhap_moi_don * v_so_don;
+    if v_tong_thu_nhap <= 0 then
+        v_tong_thu_nhap := case when v_la_ghep then 9000 * v_so_don else 15000 end;
+    end if;
     v_chuyen_id := 'CH_' || to_char(clock_timestamp(), 'YYYYMMDDHH24MISSMS');
     v_ma_hien_thi := case when v_la_ghep then 'GHEP' || right(p_don_ids[1], 4) else p_don_ids[1] end;
 
@@ -344,7 +339,6 @@ begin
         set tai_xe_id = p_tai_xe_id,
             chuyen_giao_id = v_chuyen_id,
             thu_tu_giao = v_thu_tu,
-            thu_nhap_tai_xe = v_thu_nhap_moi_don,
             trang_thai = 'DA_NHAN_CHUYEN',
             da_lay_hang = false,
             da_thu_tien_mat = false,

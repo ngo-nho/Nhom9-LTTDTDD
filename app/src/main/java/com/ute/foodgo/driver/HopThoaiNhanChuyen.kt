@@ -40,20 +40,44 @@ class HopThoaiNhanChuyen : DialogFragment() {
             giaoDien = gd
             gd.quayLai.setOnClickListener { dismiss() }
             val chuyen = layDeNghi()
-            val nhanLoai = getString(if (chuyen.ghep) R.string.tai_xe_ghep else R.string.tai_xe_hoa_toc)
+            val nhanLoai = when {
+                chuyen.laGhepDaQuan -> "Chuyến ghép đa quán (${chuyen.cacDon.size} quán)"
+                chuyen.ghep -> getString(R.string.tai_xe_ghep)
+                else -> getString(R.string.tai_xe_hoa_toc)
+            }
             gd.loaiChuyen.text = if (chuyen.duocAdminDieuPhoi) {
                 getString(R.string.tai_xe_dieu_phoi_nhan, nhanLoai)
             } else nhanLoai
-            gd.quan.text = getString(R.string.tai_xe_quan_nhan, chuyen.tenQuan, chuyen.diaChiQuan)
-            gd.loTrinh.setText(if (chuyen.ghep) R.string.tai_xe_tuyen_ghep else R.string.tai_xe_tuyen_don)
-            gd.chiTietDon.text = chuyen.cacDon.mapIndexed { viTri, don ->
-                getString(
-                    R.string.tai_xe_chi_tiet_de_nghi, viTri + 1, don.ma, don.tenKhach, don.diaChi,
-                    tien(don.tienMon), tien(don.phiGiao),
-                    getString(if (don.daThanhToan) R.string.tai_xe_da_tra_truoc else R.string.tai_xe_tien_mat),
-                    tien(don.canThu),
-                )
-            }.joinToString("\n\n")
+            gd.quan.text = if (chuyen.laGhepDaQuan) {
+                chuyen.cacDon.mapIndexed { idx, d ->
+                    "Quán ${idx + 1}: ${d.tenQuan.ifBlank { chuyen.tenQuan }} (${d.diaChiQuan})"
+                }.joinToString("\n")
+            } else {
+                getString(R.string.tai_xe_quan_nhan, chuyen.tenQuan, chuyen.diaChiQuan)
+            }
+            gd.loTrinh.text = when {
+                chuyen.laGhepDaQuan -> "Lộ trình: Lấy lần lượt ${chuyen.cacDon.size} quán → Giao cùng lúc cho 1 khách"
+                chuyen.ghep -> getString(R.string.tai_xe_tuyen_ghep)
+                else -> getString(R.string.tai_xe_tuyen_don)
+            }
+            gd.chiTietDon.text = if (chuyen.laGhepDaQuan) {
+                val khach = chuyen.cacDon.first()
+                val danhSachQuanMon = chuyen.cacDon.mapIndexed { viTri, don ->
+                    "Quán ${viTri + 1}: ${don.tenQuan} (#${don.ma})\n• Món: ${don.monAn.ifBlank { "Theo đơn" }}\n• Tiền món: ${tien(don.tienMon)} · Phí giao: ${tien(don.phiGiao)}"
+                }.joinToString("\n\n")
+                "$danhSachQuanMon\n\nGiao tới khách: ${khach.tenKhach}\nĐịa chỉ: ${khach.diaChi}\nThanh toán: ${
+                    getString(if (khach.daThanhToan) R.string.tai_xe_da_tra_truoc else R.string.tai_xe_tien_mat)
+                } · Cần thu: ${tien(chuyen.cacDon.sumOf { it.canThu })}"
+            } else {
+                chuyen.cacDon.mapIndexed { viTri, don ->
+                    getString(
+                        R.string.tai_xe_chi_tiet_de_nghi, viTri + 1, don.ma, don.tenKhach, don.diaChi,
+                        tien(don.tienMon), tien(don.phiGiao),
+                        getString(if (don.daThanhToan) R.string.tai_xe_da_tra_truoc else R.string.tai_xe_tien_mat),
+                        tien(don.canThu),
+                    )
+                }.joinToString("\n\n")
+            }
             if (PhienTaiXe.laCheDoSupabase(requireContext())) {
                 gd.quangDuong.text = getString(
                     R.string.tai_xe_khoang_cach_thuc_te_card,

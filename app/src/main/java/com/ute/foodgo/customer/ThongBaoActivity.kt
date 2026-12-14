@@ -4,6 +4,8 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
@@ -22,6 +24,16 @@ class ThongBaoActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityThongBaoBinding
     private var containerThongBao: LinearLayout? = null
+    private val henGio = Handler(Looper.getMainLooper())
+    private var dangHienThi = false
+    private val nhipPolling = object : Runnable {
+        override fun run() {
+            if (dangHienThi) {
+                taiThongBaoKhachHang()
+                henGio.postDelayed(this, 5_000L)
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,9 +62,18 @@ class ThongBaoActivity : AppCompatActivity() {
         }
     }
 
-    override fun onResume() {
-        super.onResume()
+    override fun onStart() {
+        super.onStart()
+        dangHienThi = true
         taiThongBaoKhachHang()
+        henGio.removeCallbacks(nhipPolling)
+        henGio.postDelayed(nhipPolling, 5_000L)
+    }
+
+    override fun onStop() {
+        dangHienThi = false
+        henGio.removeCallbacks(nhipPolling)
+        super.onStop()
     }
 
     private fun taiThongBaoKhachHang() {
@@ -80,7 +101,9 @@ class ThongBaoActivity : AppCompatActivity() {
                             noiDung = tb.noiDung,
                             daDoc = tb.daDoc,
                             laDonHuy = tb.loai.contains("HUY", ignoreCase = true) ||
-                                    tb.noiDung.contains("hủy", ignoreCase = true)
+                                    tb.noiDung.contains("hủy", ignoreCase = true),
+                            maDon = tb.maDich,
+                            lyDoHuy = tb.noiDung
                         )
                     }.ifEmpty {
                         dsDon.take(10).map { don ->
@@ -88,6 +111,9 @@ class ThongBaoActivity : AppCompatActivity() {
                             val trangThaiMoTa = when (don.trangThai) {
                                 "CHO_XAC_NHAN" -> "Đơn #${don.id} đang chờ quán xác nhận."
                                 "DANG_CHUAN_BI" -> "Quán đang chuẩn bị món cho đơn #${don.id}."
+                                "CHO_TAI_XE" -> "Quán đã làm xong đơn #${don.id}, đang tìm tài xế."
+                                "DA_NHAN_CHUYEN", "DANG_LAY_HANG" -> "Tài xế đã nhận đơn #${don.id} và đang lấy món."
+                                "DANG_GIAO" -> "Tài xế đang giao đơn #${don.id} tới bạn."
                                 "HOAN_THANH" -> "Đơn #${don.id} đã giao thành công."
                                 "DA_HUY" -> "Đơn #${don.id} đã hủy. Lý do: ${don.lyDoHuy.ifBlank { "Đã hủy đơn" }}"
                                 else -> "Cập nhật trạng thái đơn #${don.id}: ${don.trangThai}"
@@ -103,6 +129,9 @@ class ThongBaoActivity : AppCompatActivity() {
                         }
                     }
                 )
+                if (taiKhoan != null && dsThongBao.any { !it.daDoc }) {
+                    runCatching { ThongBaoRepository.danhDauTatCaDaDoc(taiKhoan.id) }
+                }
             } catch (_: Exception) {
                 hienThiDanhSachThongBao(emptyList())
             }

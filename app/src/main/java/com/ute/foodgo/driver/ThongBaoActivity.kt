@@ -6,6 +6,8 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.Toast
@@ -30,6 +32,16 @@ class ThongBaoActivity : AppCompatActivity() {
     private lateinit var khoChuyen: KhoDuLieuTrangChuMau
     private var cacThongBao = emptyList<ThongBaoTaiXe>()
     private var danhSachSupabase = mutableListOf<ThongBaoSupabaseItem>()
+    private val henGio = Handler(Looper.getMainLooper())
+    private var dangHienThi = false
+    private val nhipPolling = object : Runnable {
+        override fun run() {
+            if (dangHienThi && laSupabase) {
+                taiThongBaoSupabase()
+                henGio.postDelayed(this, 5_000L)
+            }
+        }
+    }
 
     private val laSupabase get() = PhienTaiXe.laCheDoSupabase(this)
 
@@ -61,20 +73,33 @@ class ThongBaoActivity : AppCompatActivity() {
         }
     }
 
-    override fun onResume() {
-        super.onResume()
+    override fun onStart() {
+        super.onStart()
+        dangHienThi = true
         if (laSupabase) {
-            val taiXeId = PhienTaiXe.layTaiXeId(this)
-            lifecycleScope.launch {
-                runCatching { KhoDuLieuDriverSupabase.taiThongBao(taiXeId) }
-                    .onSuccess {
-                        danhSachSupabase = it.toMutableList()
-                        veDanhSach()
-                    }
-                    .onFailure { veDanhSach() }
-            }
+            taiThongBaoSupabase()
+            henGio.removeCallbacks(nhipPolling)
+            henGio.postDelayed(nhipPolling, 5_000L)
         } else {
             veDanhSach()
+        }
+    }
+
+    override fun onStop() {
+        dangHienThi = false
+        henGio.removeCallbacks(nhipPolling)
+        super.onStop()
+    }
+
+    private fun taiThongBaoSupabase() {
+        val taiXeId = PhienTaiXe.layTaiXeId(this)
+        lifecycleScope.launch {
+            runCatching { KhoDuLieuDriverSupabase.taiThongBao(taiXeId) }
+                .onSuccess {
+                    danhSachSupabase = it.toMutableList()
+                    veDanhSach()
+                }
+                .onFailure { veDanhSach() }
         }
     }
 

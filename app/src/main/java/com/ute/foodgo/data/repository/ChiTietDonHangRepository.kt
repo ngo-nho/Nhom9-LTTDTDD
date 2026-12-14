@@ -30,6 +30,13 @@ private data class ChiTietDonHangInsert(
 
 object ChiTietDonHangRepository {
 
+    suspend fun getByDonHangIds(ids: List<String>): List<ChiTietDonHang> {
+        if (ids.isEmpty()) return emptyList()
+        return client.from("chi_tiet_don_hang").select {
+            filter { isIn("don_hang_id", ids.distinct()) }
+        }.decodeList<ChiTietDonHang>()
+    }
+
     private val client
         get() = SupabaseClientProvider.client
 
