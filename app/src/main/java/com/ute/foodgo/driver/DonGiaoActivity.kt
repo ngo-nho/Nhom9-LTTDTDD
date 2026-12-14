@@ -457,11 +457,26 @@ class DonGiaoActivity : AppCompatActivity() {
         val donCu = sb.deNghi.cacDon.getOrNull(viTri)
         val dsMoi = sb.deNghi.cacDon.mapIndexed { idx, d -> if (idx == viTri) d.copy(daLayHang = daLay) else d }
         chuyenSupabase = sb.copy(deNghi = sb.deNghi.copy(cacDon = dsMoi))
+        capNhatQuanLayKeTiep()
         capNhatNut()
         capNhatBanDoOsm()
         lifecycleScope.launch {
             runCatching { KhoDuLieuDriverSupabase.capNhatDaLayDon(donId, daLay, donCu) }
         }
+    }
+
+    private fun capNhatQuanLayKeTiep() {
+        val chuyen = chuyenSupabase ?: return
+        if (!chuyen.deNghi.laGhepDaQuan || chuyen.buocGiao != BuocGiaoHang.LAY_HANG) return
+        val cacDon = chuyen.deNghi.cacDon
+        val soDaLay = cacDon.count { it.daLayHang }
+        val tiepTheo = chuyen.donLayHangKeTiep
+        giaoDien.tenQuan.text = if (soDaLay == cacDon.size) {
+            "Đã lấy đủ $soDaLay/${cacDon.size} quán"
+        } else {
+            "Quán cần lấy ($soDaLay/${cacDon.size}): ${tiepTheo?.tenQuan.orEmpty()}"
+        }
+        giaoDien.diaChiQuan.text = tiepTheo?.diaChiQuan ?: chuyen.deNghi.diaChiQuan
     }
 
     private fun capNhatDaThuTatCaSupabase(daThu: Boolean) {

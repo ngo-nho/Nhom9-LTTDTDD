@@ -379,16 +379,25 @@ object DonHangRepository {
             "Vui lòng nhập lý do hủy đơn"
         }
 
-        client.from("don_hang").update({
+        val don = getById(id) ?: error("Không tìm thấy đơn hàng")
+        if (nguoiHuy == "KHACH_HANG") {
+            check(don.trangThai == "CHO_XAC_NHAN") {
+                "Đơn đã được quán xác nhận, không thể hủy."
+            }
+        }
+        val daCapNhat = client.from("don_hang").update({
             set("trang_thai", "DA_HUY")
             set("ly_do_huy", lyDoHuy)
             set("nguoi_huy", nguoiHuy)
             set("cap_nhat_luc", Instant.now().toString())
         }) {
+            select()
             filter {
                 eq("id", id)
+                if (nguoiHuy == "KHACH_HANG") eq("trang_thai", "CHO_XAC_NHAN")
             }
-        }
+        }.decodeList<DonHang>()
+        check(daCapNhat.isNotEmpty()) { "Đơn đã thay đổi trạng thái, vui lòng tải lại." }
     }
 
     // Xóa đơn hàng

@@ -46,6 +46,13 @@ private data class CapNhatBuocGiaoParams(
 
 object ChuyenGiaoRepository {
 
+    suspend fun getByIds(ids: List<String>): List<ChuyenGiao> {
+        if (ids.isEmpty()) return emptyList()
+        return client.from("chuyen_giao").select {
+            filter { isIn("id", ids.distinct()) }
+        }.decodeList<ChuyenGiao>()
+    }
+
     private val client
         get() = SupabaseClientProvider.client
 

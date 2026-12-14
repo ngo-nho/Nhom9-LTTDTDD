@@ -4,6 +4,8 @@ import android.content.Context
 import com.ute.foodgo.common.DonGhepHelper
 import com.ute.foodgo.common.PhienDangNhap
 import com.ute.foodgo.common.ThongBaoRealtimeHelper
+import com.ute.foodgo.common.SupabaseClientProvider
+import io.github.jan.supabase.postgrest.from
 import com.ute.foodgo.data.repository.ChiTietDonHangRepository
 import com.ute.foodgo.data.repository.ChuyenGiaoRepository
 import com.ute.foodgo.data.repository.DonHangRepository as DonHangSupabaseRepository
@@ -34,12 +36,15 @@ object DonHangRepository {
     suspend fun layDanhSach(context: Context): MutableList<DonHang> {
         val quanId = quanDangChonId(context)
         val donDb = DonHangSupabaseRepository.getByQuanId(quanId)
+        val chiTietTheoDon = ChiTietDonHangRepository.getByDonHangIds(donDb.map { it.id })
+            .groupBy { it.donHangId }
+        val chuyenTheoId = ChuyenGiaoRepository.getByIds(
+            donDb.mapNotNull { it.chuyenGiaoId?.takeIf(String::isNotBlank) }
+        ).associateBy { it.id }
 
         return donDb.map { don ->
-            val chiTiet = ChiTietDonHangRepository.getByDonHangId(don.id)
-            val chuyenGiao = don.chuyenGiaoId
-                ?.takeIf { it.isNotBlank() }
-                ?.let { ChuyenGiaoRepository.getById(it) }
+            val chiTiet = chiTietTheoDon[don.id].orEmpty()
+            val chuyenGiao = chuyenTheoId[don.chuyenGiaoId]
             val laChuyenGhep = (chuyenGiao?.laChuyenGhep == true) || DonGhepHelper.laDonGhepDaQuan(don.ghiChu)
             val ghiChuSach = DonGhepHelper.loaiBoTheNhom(don.ghiChu)
 
@@ -176,6 +181,25 @@ object DonHangRepository {
         }
         require(lyDo.isNotBlank()) { "Vui lòng nhập lý do từ chối đơn hàng." }
         DonHangSupabaseRepository.huyDonHang(maDon, lyDo.trim(), "CHU_QUAN")
+        val maNhom = DonGhepHelper.tachMaNhomTuGhiChu(don.ghiChu)
+        if (maNhom != null) {
+            val conLai = DonHangSupabaseRepository.getAll().filter {
+                it.id != maDon && it.trangThai != "DA_HUY" &&
+                    DonGhepHelper.tachMaNhomTuGhiChu(it.ghiChu) == maNhom
+            }
+            if (conLai.size == 1) {
+                // A remaining shop is a standard single trip. Keep the customer's
+                // agreed delivery fee; normalize only the driver's earnings.
+                SupabaseClientProvider.client.from("don_hang").update({
+                    set("thu_nhap_tai_xe", DonGhepHelper.PHI_GIAO_TIEU_CHUAN)
+                }) {
+                    filter {
+                        eq("id", conLai.single().id)
+                        isIn("trang_thai", listOf("CHO_XAC_NHAN", "DANG_CHUAN_BI", "CHO_TAI_XE"))
+                    }
+                }
+            }
+        }
         val tenQuan = runCatching { QuanAnRepository.getById(quanId)?.tenQuan }.getOrNull()
             ?.takeIf { it.isNotBlank() } ?: "Quán FoodGo"
         ThongBaoRealtimeHelper.gui(
