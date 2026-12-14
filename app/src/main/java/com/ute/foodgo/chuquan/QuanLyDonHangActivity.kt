@@ -50,7 +50,6 @@ class QuanLyDonHangActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         binding = ActivityQuanLyDonHangBinding.inflate(layoutInflater)
-        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN
         setContentView(binding.root)
 
         taiDanhSachDonHang()
