@@ -127,15 +127,15 @@ class XacNhanDatHangActivity : AppCompatActivity() {
                     quanId = quanId,
                     tenKhach = taiKhoan?.hoTen?.takeIf { it.isNotBlank() } ?: "Ngô Thị Nhớ",
                     soDienThoaiKhach = taiKhoan?.soDienThoai.orEmpty(),
-                    diaChiGiao = binding.tvDuKienGiao.text.toString().substringBefore("•").trim()
-                        .ifBlank { "123 Nguyễn Văn Linh, Đà Nẵng" },
+                    diaChiGiao = binding.tvDiaChiGiao.text.toString().trim()
+                        .ifBlank { "123 Nguyễn Văn Linh, Hải Châu, Đà Nẵng" },
                     tienMon = tamTinhHienTai.toInt(),
                     phiGiao = phiGiaoHienTai.toInt(),
                     giamGia = 0,
                     thuNhapTaiXe = phiGiaoHienTai.toInt(),
                     phuongThucGiao = phuongThucGiaoDb,
                     phuongThucThanhToan = phuongThucThanhToanDb,
-                    daThanhToan = false,
+                    daThanhToan = (phuongThucThanhToanDb != "TIEN_MAT"),
                     daThuTienMat = false,
                     khongLayNhua = laDonHangXanh,
                     diemEcoCong = diemEco,
