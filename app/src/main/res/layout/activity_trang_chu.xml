@@ -236,18 +236,18 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:background="@drawable/bg_card_16dp"
+                android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:padding="14dp">
 
-                <TextView
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/imgQuanAnNgon"
+                    android:layout_width="72dp"
+                    android:layout_height="72dp"
                     android:background="@drawable/bg_card_green_tint"
-                    android:gravity="center"
-                    android:text="CƠM\nPHỞ"
-                    android:textColor="@color/primary_green"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/img_quan_com_pho"
+                    app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Medium" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -305,18 +305,18 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:background="@drawable/bg_card_16dp"
+                android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:padding="14dp">
 
-                <TextView
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/imgQuanThuHai"
+                    android:layout_width="72dp"
+                    android:layout_height="72dp"
                     android:background="#FEF3C7"
-                    android:gravity="center"
-                    android:text="TRÀ\nMÓN"
-                    android:textColor="#B45309"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/img_quan_tra_sua"
+                    app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Medium" />
 
                 <LinearLayout
                     android:layout_width="0dp"

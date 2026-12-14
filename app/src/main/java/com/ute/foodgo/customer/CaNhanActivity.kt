@@ -4,10 +4,13 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import com.ute.foodgo.R
 import com.ute.foodgo.common.DangNhapActivity
 import com.ute.foodgo.common.PhienDangNhap
+import com.ute.foodgo.data.repository.DonHangRepository as DonHangSupabaseRepository
 import com.ute.foodgo.databinding.ActivityCaNhanBinding
+import kotlinx.coroutines.launch
 
 class CaNhanActivity : AppCompatActivity() {
 
@@ -47,11 +50,10 @@ class CaNhanActivity : AppCompatActivity() {
         }
 
         binding.itemDiaChiMacDinh.setOnClickListener {
-            Toast.makeText(
-                this,
-                getString(R.string.ca_nhan_dia_chi_mac_dinh),
-                Toast.LENGTH_SHORT
-            ).show()
+            val diaChiHienTai = binding.tvDiaChiCaNhan.text.toString().ifBlank {
+                getString(R.string.ca_nhan_dia_chi_mac_dinh)
+            }
+            Toast.makeText(this, diaChiHienTai, Toast.LENGTH_SHORT).show()
         }
 
         binding.btnDangXuat.setOnClickListener {
@@ -75,6 +77,75 @@ class CaNhanActivity : AppCompatActivity() {
 
         binding.navThongBao.setOnClickListener {
             startActivity(Intent(this, ThongBaoActivity::class.java))
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        taiThongTinCaNhanVaThongKe()
+    }
+
+    private fun taiThongTinCaNhanVaThongKe() {
+        val taiKhoan = PhienDangNhap.layTaiKhoanHienTai(this)
+        if (taiKhoan != null) {
+            if (taiKhoan.hoTen.isNotBlank()) {
+                binding.tvTenKhachHang.text = taiKhoan.hoTen
+            }
+            if (taiKhoan.soDienThoai.isNotBlank()) {
+                binding.tvThongTinTaiKhoan.text = "SĐT: ${taiKhoan.soDienThoai} • Đà Nẵng"
+            }
+        }
+
+        lifecycleScope.launch {
+            try {
+                val dsDon = if (taiKhoan != null && taiKhoan.id.isNotBlank()) {
+                    DonHangSupabaseRepository.getByKhachHangId(taiKhoan.id).ifEmpty {
+                        DonHangSupabaseRepository.getAll().filter {
+                            it.tenKhach.equals(taiKhoan.hoTen, ignoreCase = true) ||
+                                    it.tenKhach.contains("Nhớ", ignoreCase = true)
+                        }
+                    }
+                } else {
+                    DonHangSupabaseRepository.getAll().filter {
+                        it.tenKhach.contains("Nhớ", ignoreCase = true)
+                    }
+                }
+
+                val soDonDaDat = dsDon.size
+                val soDonXanh = dsDon.count { it.khongLayNhua || it.diemEcoCong > 0 }
+                val tongDiemTichLuy = dsDon
+                    .filter { it.trangThai != "DA_HUY" }
+                    .sumOf { don ->
+                        if (don.diemEcoCong > 0) don.diemEcoCong
+                        else if (don.khongLayNhua) 10
+                        else 0
+                    }
+
+                val prefsEco = getSharedPreferences("FoodGo_Eco", MODE_PRIVATE)
+                val diemDaTieu = prefsEco.getInt("diem_da_tieu", 0)
+                val soVoucherDaDoi = prefsEco.getInt("so_voucher_da_doi", 0)
+                val diemConLai = (tongDiemTichLuy - diemDaTieu).coerceAtLeast(0)
+
+                val diaChiMoiNhat = dsDon
+                    .maxByOrNull { it.taoLuc ?: it.id }
+                    ?.diaChiGiao
+                    ?.takeIf { it.isNotBlank() }
+                if (diaChiMoiNhat != null) {
+                    binding.tvDiaChiCaNhan.text = diaChiMoiNhat
+                }
+
+                binding.tvSoDonDaDat.text = soDonDaDat.toString()
+                binding.tvSoDonXanh.text = soDonXanh.toString()
+                binding.tvSoVoucher.text = soVoucherDaDoi.toString()
+                binding.tvDiemEcoCaNhan.text = "Điểm Đơn hàng Xanh: $diemConLai điểm"
+                binding.tvHangThanhVien.text = if (diemConLai >= 100 || soDonXanh >= 5) {
+                    "Thành viên Xanh+"
+                } else {
+                    "Thành viên Xanh"
+                }
+            } catch (_: Exception) {
+                // Giữ nguyên giá trị hiển thị hiện tại nếu mất kết nối tạm thời
+            }
         }
     }
 }

@@ -14,9 +14,13 @@ class DoiUuDaiThanhCongActivity : AppCompatActivity() {
         binding = ActivityDoiUuDaiThanhCongBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        val tenUuDai = intent.getStringExtra("TEN_UU_DAI") ?: "Voucher giảm 15.000đ phí giao"
+        val prefs = getSharedPreferences("FoodGo_Eco", MODE_PRIVATE)
+        val tenUuDai = intent.getStringExtra("TEN_UU_DAI")
+            ?.takeIf { it.isNotBlank() }
+            ?: prefs.getString("voucher_moi_nhat", null)
+            ?: "Voucher giảm 15.000đ phí giao"
         val diemDaDoi = intent.getIntExtra("DIEM_DA_DOI", 50)
-        val diemConLai = intent.getIntExtra("DIEM_CON_LAI", 70)
+        val diemConLai = intent.getIntExtra("DIEM_CON_LAI", 0).coerceAtLeast(0)
 
         binding.tvTenUuDai.text = tenUuDai
         binding.tvChiTietDiem.text = "Đã dùng $diemDaDoi điểm Eco • Còn lại: $diemConLai điểm Eco"
@@ -30,7 +34,6 @@ class DoiUuDaiThanhCongActivity : AppCompatActivity() {
         }
 
         binding.btnQuayLaiDiemEco.setOnClickListener {
-            startActivity(Intent(this, DiemEcoActivity::class.java))
             finish()
         }
     }

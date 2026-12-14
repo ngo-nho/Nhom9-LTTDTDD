@@ -18,6 +18,9 @@ class TrangChuActivity : AppCompatActivity() {
         binding = ActivityTrangChuBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        binding.imgQuanAnNgon.setImageResource(R.drawable.img_quan_com_pho)
+        binding.imgQuanThuHai.setImageResource(R.drawable.img_quan_tra_sua)
+
         setupCategoryChips()
 
         binding.tvSearchBar.setOnClickListener {
@@ -33,11 +36,23 @@ class TrangChuActivity : AppCompatActivity() {
         }
 
         binding.cardQuanAnNgon.setOnClickListener {
-            startActivity(Intent(this, ChiTietQuanActivity::class.java))
+            val intent = Intent(this, ChiTietQuanActivity::class.java).apply {
+                putExtra("TEN_QUAN", "Quán Ăn Ngon")
+                putExtra("THONG_TIN_QUAN", "★ 4.8 (240+ đánh giá) • 1.2 km • Giao ~20 phút")
+                putExtra("DIA_CHI_QUAN", "120 Nguyễn Văn Linh, Hải Châu, Đà Nẵng")
+                putExtra("ANH_QUAN_RES_ID", R.drawable.img_quan_com_pho)
+            }
+            startActivity(intent)
         }
 
         binding.cardQuanThuHai.setOnClickListener {
-            startActivity(Intent(this, ChiTietQuanActivity::class.java))
+            val intent = Intent(this, ChiTietQuanActivity::class.java).apply {
+                putExtra("TEN_QUAN", "Tiệm Trà & Ăn Vặt Hải Châu")
+                putExtra("THONG_TIN_QUAN", "★ 4.9 (180+ đánh giá) • 0.9 km • Giao ~15 phút")
+                putExtra("DIA_CHI_QUAN", "45 Lê Duẩn, Hải Châu, Đà Nẵng")
+                putExtra("ANH_QUAN_RES_ID", R.drawable.img_quan_tra_sua)
+            }
+            startActivity(intent)
         }
 
         binding.navDonHang.setOnClickListener {

@@ -3,10 +3,19 @@ package com.ute.foodgo.customer
 import android.content.Intent
 import android.graphics.Typeface
 import android.os.Bundle
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import com.ute.foodgo.R
+import com.ute.foodgo.common.PhienDangNhap
+import com.ute.foodgo.data.model.ChiTietDonHang
+import com.ute.foodgo.data.model.DonHang
+import com.ute.foodgo.data.repository.ChiTietDonHangRepository
+import com.ute.foodgo.data.repository.DonHangRepository as DonHangSupabaseRepository
+import com.ute.foodgo.data.repository.QuanAnRepository
 import com.ute.foodgo.databinding.ActivityXacNhanDatHangBinding
+import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -17,15 +26,24 @@ class XacNhanDatHangActivity : AppCompatActivity() {
     private var phuongThucGiao = "Giao tiết kiệm / Ghép đơn"
     private var phiGiaoHienTai = 8000L
     private var tamTinhHienTai = 45000L
+    private var laDonHangXanh = false
+    private var diemEco = 0
+    private var dangLuuDon = false
+    private var tenQuanHienTai = "Quán Ăn Ngon"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityXacNhanDatHangBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        tenQuanHienTai = intent.getStringExtra("TEN_QUAN")?.takeIf { it.isNotBlank() } ?: "Quán Ăn Ngon"
         val tenMon = intent.getStringExtra("TEN_MON") ?: "Cơm Tấm Sườn Nướng"
         val soLuong = intent.getIntExtra("SO_LUONG", 1).coerceAtLeast(1)
-        tamTinhHienTai = intent.getLongExtra("TAM_TINH", 45000L)
+        val donGia = intent.getLongExtra("DON_GIA", 45000L)
+        val ghiChu = intent.getStringExtra("GHI_CHU").orEmpty()
+        tamTinhHienTai = intent.getLongExtra("TAM_TINH", donGia * soLuong)
+        laDonHangXanh = intent.getBooleanExtra("DON_HANG_XANH", false)
+        diemEco = if (laDonHangXanh) intent.getIntExtra("DIEM_ECO", 10) else 0
 
         binding.tvMonDat.text = "${soLuong}x $tenMon"
         binding.tvTamTinhXacNhan.text = "Tạm tính: ${formatTien(tamTinhHienTai)}"
@@ -55,15 +73,118 @@ class XacNhanDatHangActivity : AppCompatActivity() {
         }
 
         binding.btnDatHangNgay.setOnClickListener {
+            if (dangLuuDon) return@setOnClickListener
             val tongCong = tamTinhHienTai + phiGiaoHienTai
-            val nextIntent = Intent(this, TheoDoiDonHangActivity::class.java)
-            nextIntent.putExtra("TEN_MON", tenMon)
-            nextIntent.putExtra("SO_LUONG", soLuong)
-            nextIntent.putExtra("PHI_GIAO", phiGiaoHienTai)
-            nextIntent.putExtra("PHUONG_THUC_GIAO", phuongThucGiao)
-            nextIntent.putExtra("TONG_CONG", tongCong)
-            nextIntent.putExtra("THANH_TOAN", phuongThucThanhToan)
-            startActivity(nextIntent)
+            datHangLenSupabase(
+                tenMon = tenMon,
+                soLuong = soLuong,
+                donGia = donGia,
+                ghiChu = ghiChu,
+                tongCong = tongCong
+            )
+        }
+    }
+
+    private fun datHangLenSupabase(
+        tenMon: String,
+        soLuong: Int,
+        donGia: Long,
+        ghiChu: String,
+        tongCong: Long
+    ) {
+        dangLuuDon = true
+        binding.btnDatHangNgay.isEnabled = false
+        binding.btnDatHangNgay.text = "Đang gửi đơn..."
+
+        lifecycleScope.launch {
+            try {
+                val taiKhoan = PhienDangNhap.layTaiKhoanHienTai(this@XacNhanDatHangActivity)
+                val danhSachQuan = QuanAnRepository.getAll()
+
+                val quanDuocChon = intent.getStringExtra("QUAN_ID")
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { id -> danhSachQuan.firstOrNull { it.id == id } }
+                    ?: danhSachQuan.firstOrNull {
+                        it.tenQuan.equals(tenQuanHienTai, ignoreCase = true)
+                    }
+                    ?: danhSachQuan.firstOrNull()
+                    ?: error("Không tìm thấy quán nào trên Supabase để lưu đơn.")
+
+                tenQuanHienTai = quanDuocChon.tenQuan
+                val quanId = quanDuocChon.id
+
+                val maDonMoi = "FG${System.currentTimeMillis().toString().takeLast(6)}"
+                val phuongThucGiaoDb = if (phiGiaoHienTai <= 8000L) "TIET_KIEM_GHEP" else "HOA_TOC"
+                val phuongThucThanhToanDb = if (phuongThucThanhToan.contains("Tiền mặt", ignoreCase = true)) {
+                    "TIEN_MAT"
+                } else {
+                    "CHUYEN_KHOAN"
+                }
+
+                val donHangMoi = DonHang(
+                    id = maDonMoi,
+                    khachHangId = taiKhoan?.id,
+                    quanId = quanId,
+                    tenKhach = taiKhoan?.hoTen?.takeIf { it.isNotBlank() } ?: "Ngô Thị Nhớ",
+                    soDienThoaiKhach = taiKhoan?.soDienThoai.orEmpty(),
+                    diaChiGiao = binding.tvDuKienGiao.text.toString().substringBefore("•").trim()
+                        .ifBlank { "123 Nguyễn Văn Linh, Đà Nẵng" },
+                    tienMon = tamTinhHienTai.toInt(),
+                    phiGiao = phiGiaoHienTai.toInt(),
+                    giamGia = 0,
+                    thuNhapTaiXe = phiGiaoHienTai.toInt(),
+                    phuongThucGiao = phuongThucGiaoDb,
+                    phuongThucThanhToan = phuongThucThanhToanDb,
+                    daThanhToan = false,
+                    daThuTienMat = false,
+                    khongLayNhua = laDonHangXanh,
+                    diemEcoCong = diemEco,
+                    ghiChu = ghiChu,
+                    chiTietMonTomTat = "${soLuong}x $tenMon",
+                    trangThai = "CHO_XAC_NHAN"
+                )
+
+                DonHangSupabaseRepository.insert(donHangMoi)
+                ChiTietDonHangRepository.insert(
+                    ChiTietDonHang(
+                        donHangId = maDonMoi,
+                        tenMon = tenMon,
+                        soLuong = soLuong,
+                        donGia = donGia.toInt(),
+                        ghiChu = ghiChu
+                    )
+                )
+
+                Toast.makeText(
+                    this@XacNhanDatHangActivity,
+                    "Đã đặt đơn #$maDonMoi tại $tenQuanHienTai!",
+                    Toast.LENGTH_SHORT
+                ).show()
+
+                val nextIntent = Intent(this@XacNhanDatHangActivity, TheoDoiDonHangActivity::class.java).apply {
+                    putExtra("MA_DON", maDonMoi)
+                    putExtra("TEN_QUAN", tenQuanHienTai)
+                    putExtra("TEN_MON", tenMon)
+                    putExtra("SO_LUONG", soLuong)
+                    putExtra("PHI_GIAO", phiGiaoHienTai)
+                    putExtra("PHUONG_THUC_GIAO", phuongThucGiao)
+                    putExtra("TONG_CONG", tongCong)
+                    putExtra("THANH_TOAN", phuongThucThanhToan)
+                    putExtra("DON_HANG_XANH", laDonHangXanh)
+                    putExtra("DIEM_ECO", diemEco)
+                }
+                startActivity(nextIntent)
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this@XacNhanDatHangActivity,
+                    "Lỗi lưu đơn lên Supabase: ${e.message ?: "Không xác định"}",
+                    Toast.LENGTH_LONG
+                ).show()
+            } finally {
+                dangLuuDon = false
+                binding.btnDatHangNgay.isEnabled = true
+                capNhatPhuongThucGiao(isGiaoGhep = phiGiaoHienTai <= 8000L)
+            }
         }
     }
 
