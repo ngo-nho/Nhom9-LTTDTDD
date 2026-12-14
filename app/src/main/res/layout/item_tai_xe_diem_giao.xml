@@ -1,0 +1,12 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_marginBottom="8dp" android:orientation="vertical" android:padding="12dp"
+    android:background="@drawable/tai_xe_nen_card">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        <TextView android:id="@+id/tenKhach" style="@style/TaiXe.NoiDung" android:layout_width="0dp" android:layout_weight="1" android:textStyle="bold" />
+        <TextView android:id="@+id/trangThai" style="@style/TaiXe.ChuPhu" android:layout_marginStart="8dp" android:textColor="@color/tai_xe_xanh" />
+    </LinearLayout>
+    <TextView android:id="@+id/maDon" style="@style/TaiXe.ChuPhu" android:layout_marginTop="6dp" />
+    <TextView android:id="@+id/diaChi" style="@style/TaiXe.ChuPhu" android:layout_width="match_parent" android:layout_marginTop="6dp" />
+    <TextView android:id="@+id/tienThu" style="@style/TaiXe.NoiDung" android:layout_marginTop="8dp" android:textColor="@color/tai_xe_xanh" android:textSize="12sp" />
+</LinearLayout>

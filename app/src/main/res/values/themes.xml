@@ -1,0 +1,9 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base application theme (Light mode nhat quan cho ca 4 actor). -->
+    <style name="Base.Theme.FoodGo" parent="Theme.Material3.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <style name="Theme.FoodGo" parent="Base.Theme.FoodGo" />
+</resources>

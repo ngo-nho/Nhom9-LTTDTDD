@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">FoodGo</string>
+    <string name="trang_chu_quan_ngon_mac_dinh">Quán ngon gần bạn</string>
+    <string name="tim_kiem_goi_y_mac_dinh">Gợi ý dành cho bạn</string>
+    <string name="tim_kiem_quan_mac_dinh">Quán Ăn Ngon</string>
+    <string name="tim_kiem_gia_quan_chinh">Từ 35.000đ</string>
+    <string name="tim_kiem_mo_ta_quan_chinh">★ 4.8 • 1.2 km • Cơm Tấm Sườn Nướng, Phở Bò Gân</string>
+    <string name="tim_kiem_quan_phu">Tiệm Trà &amp; Ăn Vặt Hải Châu</string>
+    <string name="tim_kiem_mo_ta_quan_phu">★ 4.9 • 0.9 km • Trà Sữa Trân Châu, Bánh Tráng Trộn</string>
+    <string name="tim_kiem_ket_qua_tu_khoa">Kết quả cho \"%1$s\"</string>
+    <string name="tim_kiem_quan_voi_tu_khoa">Quán Ăn Ngon - %1$s</string>
+    <string name="tim_kiem_mo_ta_tu_khoa">★ 4.8 • 1.2 km • Có món liên quan \"%1$s\"</string>
+    <string name="ca_nhan_dia_chi_mac_dinh">Địa chỉ giao hàng: 123 Nguyễn Văn Linh, Hải Châu, Đà Nẵng</string>
+    <string name="ban_do_so_luong_tai_xe">%1$d tài xế</string>
+    <string name="ban_do_tai_xe_info">%1$s (%2$s)</string>
+    <string name="ban_do_trang_thai_khoang_cach">%1$s • %2$s</string>
+</resources>

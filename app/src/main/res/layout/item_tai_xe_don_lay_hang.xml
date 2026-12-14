@@ -1,0 +1,9 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_marginTop="12dp" android:padding="12dp" android:orientation="vertical"
+    android:background="@drawable/tai_xe_nen_card">
+    <TextView android:id="@+id/maDon" style="@style/TaiXe.NoiDung" android:textStyle="bold" />
+    <TextView android:id="@+id/monAn" style="@style/TaiXe.NoiDung" android:layout_width="match_parent" android:layout_marginTop="8dp" android:lineSpacingExtra="4dp" />
+    <TextView android:id="@+id/nhanXanh" style="@style/TaiXe.ChuPhu" android:layout_width="match_parent" android:layout_marginTop="10dp" android:padding="10dp" android:background="@drawable/tai_xe_nen_nhan" android:textColor="@color/tai_xe_xanh" android:text="@string/tai_xe_khong_lay_nhua" />
+    <com.google.android.material.checkbox.MaterialCheckBox android:id="@+id/daNhanDu" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="4dp" android:text="@string/tai_xe_xac_nhan_du_hang" android:textSize="13sp" android:textColor="@color/tai_xe_chu" />
+</LinearLayout>

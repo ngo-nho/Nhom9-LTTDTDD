@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Quyền truy cập Internet -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <application
+        android:name=".FoodGoApp"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.FoodGo">
+
+        <!-- AUTHENTICATION -->
+        <activity
+            android:name=".common.DangNhapActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".common.DangKyActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- ==================== CUSTOMER ==================== -->
+
+        <activity
+            android:name=".customer.TrangChuActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.TimKiemActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.ChiTietQuanActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.LichSuDonHangActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.ThongBaoActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.CaNhanActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.ChiTietMonAnActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.GioHangActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.XacNhanDatHangActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.TheoDoiDonHangActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.HuyDonHangActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.LichSuDonHangDaHuyActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.ThongBaoDaHuyActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.DiemEcoActivity"
+            android:exported="false" />
+        <activity
+            android:name=".customer.DoiUuDaiThanhCongActivity"
+            android:exported="false" />
+
+        <!-- ==================== ADMIN ==================== -->
+
+        <activity
+            android:name=".admin.QuanLyTaiKhoanActivity"
+            android:exported="false" />
+        <activity
+            android:name=".admin.TaiXeBanDoActivity"
+            android:exported="false" />
+        <activity
+            android:name=".admin.DieuPhoiActivity"
+            android:exported="false" />
+        <activity
+            android:name=".admin.DashboardAdminActivity"
+            android:exported="false" />
+
+        <!-- ==================== COMMON ==================== -->
+
+        <!-- COMMON -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="false" />
+
+        <!-- CHỦ QUÁN -->
+        <activity
+            android:name=".chuquan.TrangChuChuQuanActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".chuquan.QuanLyDonHangActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".chuquan.ChiTietDonHangActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".chuquan.ChinhSuaThongTinQuanActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".chuquan.DoanhThuActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".chuquan.DanhSachMonAnActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".chuquan.FormMonAnActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".chuquan.TaiKhoanChuQuanActivity"
+            android:exported="false" />
+
+        <!-- THÔNG BÁO CHỦ QUÁN -->
+        <activity
+            android:name=".chuquan.ThongBaoChuQuanActivity"
+            android:exported="false" />
+
+        <!-- DRIVER -->
+        <activity
+            android:name=".driver.PhuongTienActivity"
+            android:exported="false"
+            android:theme="@style/Theme.FoodGo.TaiXe" />
+
+        <activity
+            android:name=".driver.ChiTietLichSuActivity"
+            android:exported="false"
+            android:theme="@style/Theme.FoodGo.TaiXe" />
+
+        <activity
+            android:name=".driver.LichSuGiaoHangActivity"
+            android:exported="false"
+            android:theme="@style/Theme.FoodGo.TaiXe" />
+
+        <activity
+            android:name=".driver.ThongBaoActivity"
+            android:exported="false"
+            android:theme="@style/Theme.FoodGo.TaiXe" />
+
+        <activity
+            android:name=".driver.TaiKhoanActivity"
+            android:exported="false"
+            android:theme="@style/Theme.FoodGo.TaiXe" />
+
+        <activity
+            android:name=".driver.ThuNhapActivity"
+            android:exported="false"
+            android:theme="@style/Theme.FoodGo.TaiXe" />
+
+        <activity
+            android:name=".driver.DonGiaoActivity"
+            android:exported="false"
+            android:theme="@style/Theme.FoodGo.TaiXe" />
+
+        <activity
+            android:name=".driver.TrangChuActivity"
+            android:exported="false"
+            android:theme="@style/Theme.FoodGo.TaiXe" />
+
+    </application>
+</manifest>

@@ -1,0 +1,12 @@
+<resources>
+    <color name="tai_xe_xanh">#10A447</color>
+    <color name="tai_xe_xanh_nhat">#ECFDF3</color>
+    <color name="tai_xe_vien">#BBF7D0</color>
+    <color name="tai_xe_chu">#141B2B</color>
+    <color name="tai_xe_chu_phu">#737D90</color>
+    <color name="tai_xe_xam">#F3F4F6</color>
+    <color name="tai_xe_vien_xam">#E5E7EB</color>
+    <color name="tai_xe_trang">#FFFFFF</color>
+    <color name="tai_xe_cam_nhat">#FFF7ED</color>
+    <color name="tai_xe_xanh_duong_nhat">#EFF6FF</color>
+</resources>
