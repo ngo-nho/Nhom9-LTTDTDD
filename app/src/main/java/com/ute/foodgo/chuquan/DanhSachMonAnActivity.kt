@@ -37,11 +37,6 @@ class DanhSachMonAnActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        window.setFlags(
-            WindowManager.LayoutParams.FLAG_FULLSCREEN,
-            WindowManager.LayoutParams.FLAG_FULLSCREEN
-        )
-
         binding = ActivityDanhSachMonAnBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
