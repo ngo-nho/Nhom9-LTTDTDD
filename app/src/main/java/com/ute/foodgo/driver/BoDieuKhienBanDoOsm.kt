@@ -92,25 +92,50 @@ class BoDieuKhienBanDoOsm(
             mapView.overlays.add(netXanh)
         }
 
-        // 2. Moc Quan an
-        mapView.overlays.add(taoMarker(
-            diem = diemQuan,
-            tieuDe = chuyen.tenQuan,
-            moTa = chuyen.diaChiQuan,
-            mauNen = Color.rgb(245, 158, 11),
-            iconRes = R.drawable.tai_xe_ic_don,
-            mauIcon = Color.WHITE,
-        ))
+        // 2. Moc cac Quan an (ho tro ca 1 quan va ghep da quan GrabMore)
+        val cacDiemQuan = mutableListOf<GeoPoint>()
+        if (chuyen.laGhepDaQuan) {
+            chuyen.cacDon.forEachIndexed { idx, don ->
+                val diemQ = GeoPoint(don.viDoQuan, don.kinhDoQuan)
+                cacDiemQuan += diemQ
+                val mauQuan = if (don.daLayHang) ContextCompat.getColor(context, R.color.tai_xe_xanh) else Color.rgb(245, 158, 11)
+                val nhanLay = if (don.daLayHang) " ✓ Đã lấy" else ""
+                mapView.overlays.add(taoMarker(
+                    diem = diemQ,
+                    tieuDe = "Quán ${idx + 1}: ${don.tenQuan.ifBlank { chuyen.tenQuan }}$nhanLay",
+                    moTa = don.diaChiQuan.ifBlank { chuyen.diaChiQuan },
+                    mauNen = mauQuan,
+                    iconRes = R.drawable.tai_xe_ic_don,
+                    mauIcon = Color.WHITE,
+                ))
+            }
+        } else {
+            cacDiemQuan += diemQuan
+            mapView.overlays.add(taoMarker(
+                diem = diemQuan,
+                tieuDe = chuyen.tenQuan,
+                moTa = chuyen.diaChiQuan,
+                mauNen = Color.rgb(245, 158, 11),
+                iconRes = R.drawable.tai_xe_ic_don,
+                mauIcon = Color.WHITE,
+            ))
+        }
 
-        // 3. Moc Khach hang (1 diem hoac 2 diem cho chuyen ghep)
+        // 3. Moc Khach hang (gop 1 moc neu ghep da quan cung 1 khach)
         val cacDiemKhach = mutableListOf<GeoPoint>()
-        chuyen.cacDon.forEachIndexed { idx, don ->
+        val cacDonHienMarkerKhach = if (chuyen.cungMotKhach || chuyen.laGhepDaQuan) {
+            listOf(chuyen.cacDon.first())
+        } else {
+            chuyen.cacDon
+        }
+        cacDonHienMarkerKhach.forEachIndexed { idx, don ->
             val diemKhach = GeoPoint(don.viDo, don.kinhDo)
             cacDiemKhach += diemKhach
-            val laDiemHienTai = buoc == BuocGiaoHang.GIAO_HANG && idx == diemDangGiao
+            val laDiemHienTai = buoc == BuocGiaoHang.GIAO_HANG && (cacDonHienMarkerKhach.size == 1 || idx == diemDangGiao)
             mapView.overlays.add(taoMarker(
                 diem = diemKhach,
-                tieuDe = context.getString(R.string.tai_xe_diem_va_khach, idx + 1, don.tenKhach),
+                tieuDe = if (cacDonHienMarkerKhach.size == 1) "Khách: ${don.tenKhach}"
+                else context.getString(R.string.tai_xe_diem_va_khach, idx + 1, don.tenKhach),
                 moTa = don.diaChi,
                 mauNen = if (laDiemHienTai) ContextCompat.getColor(context, R.color.tai_xe_xanh) else Color.rgb(59, 130, 246),
                 iconRes = R.drawable.tai_xe_ic_nha,
@@ -128,13 +153,13 @@ class BoDieuKhienBanDoOsm(
             mauIcon = ContextCompat.getColor(context, R.color.tai_xe_xanh),
         ))
 
-        val khoaMoi = "${chuyen.ma}_${buoc.name}_$diemDangGiao"
+        val khoaMoi = "${chuyen.ma}_${buoc.name}_${diemDangGiao}_${chuyen.cacDon.count { it.daLayHang }}"
         if (khoaKhungHinhDaCan != khoaMoi) {
             khoaKhungHinhDaCan = khoaMoi
             val cacMocCanKhung = buildList {
                 add(diemTaiXe)
                 if (buoc == BuocGiaoHang.DEN_QUAN || buoc == BuocGiaoHang.LAY_HANG) {
-                    add(diemQuan)
+                    addAll(cacDiemQuan)
                 } else {
                     addAll(cacDiemKhach)
                 }

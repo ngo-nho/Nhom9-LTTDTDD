@@ -5,6 +5,8 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.widget.EditText
@@ -41,6 +43,16 @@ class QuanLyDonHangActivity : AppCompatActivity() {
     private val thoiGianHuy = mutableMapOf<String, String>()
 
     private var tabDangChon = DonHang.CHO_XAC_NHAN
+    private val henGio = Handler(Looper.getMainLooper())
+    private var dangHienThi = false
+    private val nhipPolling = object : Runnable {
+        override fun run() {
+            if (dangHienThi && ::binding.isInitialized) {
+                taiDanhSachDonHang()
+                henGio.postDelayed(this, 5_000L)
+            }
+        }
+    }
 
     companion object {
         private const val REQUEST_CHI_TIET = 1001
@@ -59,6 +71,19 @@ class QuanLyDonHangActivity : AppCompatActivity() {
             ?: DonHang.CHO_XAC_NHAN
 
         hienThiTab(tabCanMo)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        dangHienThi = true
+        henGio.removeCallbacks(nhipPolling)
+        henGio.postDelayed(nhipPolling, 5_000L)
+    }
+
+    override fun onStop() {
+        dangHienThi = false
+        henGio.removeCallbacks(nhipPolling)
+        super.onStop()
     }
 
     override fun onResume() {
@@ -383,6 +408,20 @@ class QuanLyDonHangActivity : AppCompatActivity() {
             )
         )
 
+        if (donHang.trangThai == DonHang.DANG_CHUAN_BI) {
+            val dongNut = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(6), 0, 0)
+            }
+            dongNut.addView(
+                taoNutGiaoDien("Báo sẵn sàng giao", true) {
+                    baoSanSangDonHang(donHang.maDon)
+                }
+            )
+            the.addView(dongNut)
+        }
+
         val xemChiTiet = TextView(this).apply {
             text = "Xem chi tiết >"
             textSize = 10f
@@ -398,6 +437,18 @@ class QuanLyDonHangActivity : AppCompatActivity() {
 
         the.addView(xemChiTiet)
         return the
+    }
+
+    private fun baoSanSangDonHang(maDon: String) {
+        lifecycleScope.launch {
+            try {
+                DonHangRepository.capNhatTrangThai(this@QuanLyDonHangActivity, maDon, DonHang.SAN_SANG)
+                thongBao("Đơn #$maDon đã sẵn sàng cho tài xế!")
+                taiDanhSachDonHang()
+            } catch (e: Exception) {
+                thongBao("Không thể cập nhật đơn: ${e.message}")
+            }
+        }
     }
 
     // THẺ ĐƠN ĐÃ HỦY

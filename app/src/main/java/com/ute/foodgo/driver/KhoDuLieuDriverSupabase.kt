@@ -1,6 +1,8 @@
 package com.ute.foodgo.driver
 
+import com.ute.foodgo.common.DonGhepHelper
 import com.ute.foodgo.common.SupabaseClientProvider
+import com.ute.foodgo.common.ThongBaoRealtimeHelper
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
 import kotlinx.coroutines.Dispatchers
@@ -36,11 +38,25 @@ private data class TaiKhoanRow(
 @Serializable
 private data class QuanAnRow(
     val id: String,
+    @SerialName("chu_quan_id") val chuQuanId: String? = null,
     @SerialName("ten_quan") val tenQuan: String = "",
     @SerialName("dia_chi") val diaChi: String = "",
     @SerialName("so_dien_thoai") val soDienThoai: String = "",
     @SerialName("vi_do") val viDo: Double = 16.0718,
     @SerialName("kinh_do") val kinhDo: Double = 108.2215,
+)
+
+@Serializable
+private data class InsertChuyenGiaoFallback(
+    val id: String,
+    @SerialName("ma_hien_thi") val maHienThi: String,
+    @SerialName("tai_xe_id") val taiXeId: String,
+    @SerialName("quan_id") val quanId: String,
+    @SerialName("la_chuyen_ghep") val laChuyenGhep: Boolean,
+    @SerialName("duoc_admin_dieu_phoi") val duocAdminDieuPhoi: Boolean,
+    @SerialName("buoc_giao") val buocGiao: String,
+    @SerialName("tong_thu_nhap_tai_xe") val tongThuNhapTaiXe: Int,
+    @SerialName("nhan_luc") val nhanLuc: String,
 )
 
 @Serializable
@@ -62,6 +78,7 @@ private data class ChuyenGiaoRow(
 @Serializable
 private data class DonHangRow(
     val id: String,
+    @SerialName("khach_hang_id") val khachHangId: String? = null,
     @SerialName("quan_id") val quanId: String = "",
     @SerialName("tai_xe_id") val taiXeId: String? = null,
     @SerialName("chuyen_giao_id") val chuyenGiaoId: String? = null,
@@ -293,56 +310,60 @@ object KhoDuLieuDriverSupabase {
         val bayGio = System.currentTimeMillis()
         val ketQua = mutableListOf<DeNghiChuyen>()
 
-        // Gom nhom theo quan:
-        // - Don HOA_TOC luon giu la don le 1 don (giao thang)
-        // - Don TIET_KIEM_GHEP cung 1 quan tu dong gom thanh chuyen ghep 2 don
-        val theoQuan = donCho.groupBy { it.quanId }
-        theoQuan.forEach { (quanId, cacDonQuan) ->
-            val quan = quanTheoId[quanId] ?: QuanAnRow(id = quanId, tenQuan = "Quán FoodGo")
-            val donHoaToc = cacDonQuan.filter { it.phuongThucGiao == "HOA_TOC" }
-                .sortedByDescending { it.taiXeId == taiXeId }
-            val donTietKiem = cacDonQuan.filter { it.phuongThucGiao != "HOA_TOC" }
-                .sortedByDescending { it.taiXeId == taiXeId }
-
-            donHoaToc.forEach { don ->
-                val ma = "don_${don.id}"
-                if (ma !in deNghiDaBoQua) {
-                    val han = hanDeNghi.getOrPut(ma) { bayGio + 90_000L }
-                    if (han > bayGio) {
-                        ketQua += taoDeNghiTuRows(ma, false, han, quan, listOf(don), taiXeId, viTriTaiXe)
-                    }
-                }
+        // Nghiep vu GrabMore (Chuyen ghep da quan):
+        // - Don le (khong co [GHEP:GM...]): hien ngay cho tai xe nhan, khong bat khach doi nguoi la.
+        // - Don ghep da quan (co cung [GHEP:GM...]): chi hien thanh 1 chuyen ghep khi tat ca quan chua huy
+        //   trong nhom da chuyen sang CHO_TAI_XE de 1 tai xe lay tron bo cac quan roi giao 1 khach.
+        val donLe = mutableListOf<DonHangRow>()
+        val donTheoNhom = linkedMapOf<String, MutableList<DonHangRow>>()
+        donCho.forEach { don ->
+            val maNhom = DonGhepHelper.tachMaNhomTuGhiChu(don.ghiChu)
+            if (maNhom == null) {
+                donLe += don
+            } else {
+                donTheoNhom.getOrPut(maNhom) { mutableListOf() }.add(don)
             }
+        }
 
-            var i = 0
-            while (i < donTietKiem.size) {
-                if (i + 1 < donTietKiem.size) {
-                    val nhom2 = listOf(donTietKiem[i], donTietKiem[i + 1])
-                    val ma = "ghep_${nhom2.joinToString("_") { it.id }}"
-                    if (ma !in deNghiDaBoQua) {
-                        val han = hanDeNghi.getOrPut(ma) { bayGio + 120_000L }
-                        if (han > bayGio) {
-                            ketQua += taoDeNghiTuRows(ma, true, han, quan, nhom2, taiXeId, viTriTaiXe)
-                        }
-                    }
-                    i += 2
-                } else {
-                    val don = donTietKiem[i]
-                    val ma = "don_${don.id}"
-                    if (ma !in deNghiDaBoQua) {
-                        val han = hanDeNghi.getOrPut(ma) { bayGio + 90_000L }
-                        if (han > bayGio) {
-                            ketQua += taoDeNghiTuRows(ma, false, han, quan, listOf(don), taiXeId, viTriTaiXe)
-                        }
-                    }
-                    i += 1
+        donLe.sortedByDescending { it.taiXeId == taiXeId }.forEach { don ->
+            val ma = "don_${don.id}"
+            if (ma !in deNghiDaBoQua) {
+                val han = hanDeNghi.getOrPut(ma) { bayGio + 120_000L }
+                if (han > bayGio) {
+                    ketQua += taoDeNghiTuRows(ma, false, han, listOf(don), quanTheoId, taiXeId, viTriTaiXe, null)
                 }
             }
         }
 
-        // Uu tien don duoc Admin dieu phoi gan tay len dau
+        if (donTheoNhom.isNotEmpty()) {
+            val donDangHoatDongKhac = postgrest["don_hang"].select {
+                filter {
+                    isIn("trang_thai", listOf("CHO_XAC_NHAN", "DANG_CHUAN_BI", "CHO_TAI_XE"))
+                }
+            }.decodeList<DonHangRow>()
+
+            donTheoNhom.forEach { (maNhom, cacDonSanSang) ->
+                val tatCaTrongNhom = donDangHoatDongKhac.filter {
+                    DonGhepHelper.tachMaNhomTuGhiChu(it.ghiChu) == maNhom
+                }
+                val conQuanChuaXong = tatCaTrongNhom.any { it.trangThai != "CHO_TAI_XE" }
+                if (conQuanChuaXong) return@forEach
+
+                val nhomSapXep = cacDonSanSang.sortedBy { it.thuTuGiao }
+                val laGhep = nhomSapXep.size > 1
+                val ma = if (laGhep) "ghep_$maNhom" else "don_${nhomSapXep.first().id}"
+                if (ma !in deNghiDaBoQua) {
+                    val han = hanDeNghi.getOrPut(ma) { bayGio + 150_000L }
+                    if (han > bayGio) {
+                        ketQua += taoDeNghiTuRows(ma, laGhep, han, nhomSapXep, quanTheoId, taiXeId, viTriTaiXe, maNhom)
+                    }
+                }
+            }
+        }
+
         val daSapXep = ketQua.sortedWith(
-            compareByDescending<DeNghiChuyen> { it.duocAdminDieuPhoi }.thenBy { it.ghep }
+            compareByDescending<DeNghiChuyen> { it.duocAdminDieuPhoi }
+                .thenByDescending { it.laGhepDaQuan }
         )
         deNghiGanNhat.clear()
         daSapXep.forEach { deNghiGanNhat[it.ma] = it }
@@ -353,38 +374,66 @@ object KhoDuLieuDriverSupabase {
         ma: String,
         ghep: Boolean,
         han: Long,
-        quan: QuanAnRow,
         rows: List<DonHangRow>,
+        quanTheoId: Map<String, QuanAnRow>,
         taiXeId: String,
         viTriTaiXe: ViTriTaiXe,
+        maNhomGhep: String?,
     ): DeNghiChuyen {
-        val thuNhapMoiDon = if (ghep) 6000 else 15000
-        val cacDon = rows.map { it.toModel(thuNhapOverride = thuNhapMoiDon) }
-        val duocDieuPhoi = rows.any { it.taiXeId == taiXeId }
-        val kcDenQuan = QuanLyGpsTaiXe.tinhKhoangCachKm(viTriTaiXe.viDo, viTriTaiXe.kinhDo, quan.viDo, quan.kinhDo)
-        var kcGiao = 0.0
-        var latTruoc = quan.viDo
-        var lonTruoc = quan.kinhDo
-        cacDon.forEach { don ->
-            kcGiao += QuanLyGpsTaiXe.tinhKhoangCachKm(latTruoc, lonTruoc, don.viDo, don.kinhDo)
-            latTruoc = don.viDo
-            lonTruoc = don.kinhDo
+        val cacDon = rows.map { row ->
+            val quan = quanTheoId[row.quanId] ?: QuanAnRow(id = row.quanId, tenQuan = "Quán FoodGo")
+            val thuNhap = row.thuNhapTaiXe.takeIf { it > 0 } ?: if (ghep) 9000 else 15000
+            row.toModel(quan = quan, thuNhapOverride = thuNhap)
         }
-        val maHienThi = if (ghep) "GHEP${rows.first().id.takeLast(4)}" else rows.first().id
+        val quanDau = quanTheoId[rows.first().quanId] ?: QuanAnRow(id = rows.first().quanId, tenQuan = "Quán FoodGo")
+        val cacQuanRieng = cacDon.map { it.quanId }.distinct().mapNotNull { quanTheoId[it] }
+        val duocDieuPhoi = rows.any { it.taiXeId == taiXeId }
+
+        // Quang duong lay hang: Tai xe -> Quan 1 -> Quan 2 ...
+        var kcLay = 0.0
+        var latHienTai = viTriTaiXe.viDo
+        var lonHienTai = viTriTaiXe.kinhDo
+        val cacQuanDuyet = cacQuanRieng.ifEmpty { listOf(quanDau) }
+        cacQuanDuyet.forEach { q ->
+            kcLay += QuanLyGpsTaiXe.tinhKhoangCachKm(latHienTai, lonHienTai, q.viDo, q.kinhDo)
+            latHienTai = q.viDo
+            lonHienTai = q.kinhDo
+        }
+
+        // Quang duong giao: Quan cuoi -> Khach (1 khach neu ghep da quan)
+        var kcGiao = 0.0
+        val donDau = cacDon.first()
+        if (cacDon.map { it.tenKhach.trim() to it.diaChi.trim() }.distinct().size == 1) {
+            kcGiao = QuanLyGpsTaiXe.tinhKhoangCachKm(latHienTai, lonHienTai, donDau.viDo, donDau.kinhDo)
+        } else {
+            cacDon.forEach { don ->
+                kcGiao += QuanLyGpsTaiXe.tinhKhoangCachKm(latHienTai, lonHienTai, don.viDo, don.kinhDo)
+                latHienTai = don.viDo
+                lonHienTai = don.kinhDo
+            }
+        }
+
+        val maHienThi = if (ghep) {
+            maNhomGhep?.takeIf { it.isNotBlank() } ?: "GHEP${rows.first().id.takeLast(4)}"
+        } else rows.first().id
+
+        val tenQuanHienThi = cacQuanDuyet.joinToString(" + ") { it.tenQuan.ifBlank { "Quán FoodGo" } }
+        val diaChiQuanHienThi = cacQuanDuyet.joinToString(" → ") { it.diaChi }
+
         return DeNghiChuyen(
             ma = ma,
             ghep = ghep,
             hetHanLuc = han,
             maHienThi = maHienThi,
-            tenQuan = quan.tenQuan.ifBlank { "Quán FoodGo" },
-            diaChiQuan = quan.diaChi,
-            soDienThoaiQuan = quan.soDienThoai.ifBlank { "0236000000" },
-            viDoQuan = quan.viDo,
-            kinhDoQuan = quan.kinhDo,
-            thuNhapDuKien = thuNhapMoiDon * cacDon.size,
+            tenQuan = tenQuanHienThi,
+            diaChiQuan = diaChiQuanHienThi,
+            soDienThoaiQuan = quanDau.soDienThoai.ifBlank { "0236000000" },
+            viDoQuan = quanDau.viDo,
+            kinhDoQuan = quanDau.kinhDo,
+            thuNhapDuKien = cacDon.sumOf { it.thuNhapTaiXe },
             cacDon = cacDon,
             duocAdminDieuPhoi = duocDieuPhoi,
-            khoangCachDenQuanKm = kcDenQuan,
+            khoangCachDenQuanKm = kcLay,
             khoangCachGiaoKm = kcGiao,
         )
     }
@@ -396,14 +445,121 @@ object KhoDuLieuDriverSupabase {
                 deNghi.cacDon.forEach { add(it.ma) }
             }
         }
-        val chuyenId = postgrest.rpc(
-            function = "tai_xe_nhan_chuyen",
-            parameters = params,
-        ).decodeAs<String>()
+        val chuyenId = runCatching {
+            postgrest.rpc(
+                function = "tai_xe_nhan_chuyen",
+                parameters = params,
+            ).decodeAs<String>()
+        }.getOrElse { err ->
+            // Fallback an toan cho don ghep da quan neu DB live chua chay ban SQL RPC moi nhat
+            if (deNghi.laGhepDaQuan || (err.message?.contains("DON_GHEP_PHAI_CUNG_QUAN", ignoreCase = true) == true)) {
+                nhanChuyenDaQuanFallback(taiXeId, deNghi)
+            } else {
+                throw err
+            }
+        }
+
         deNghiGanNhat.remove(deNghi.ma)
         hanDeNghi.remove(deNghi.ma)
-        taiChuyenHienTai(taiXeId)
-        chuyenId
+        val chuyenMoi = taiChuyenHienTai(taiXeId)
+
+        // Gui thong bao realtime cho Khach hang & tat ca Chu quan trong chuyen
+        val tenTaiXe = hoSoCache?.hoTen?.takeIf { it.isNotBlank() } ?: "Tài xế FoodGo"
+        val khachIds = deNghi.cacDon.mapNotNull { it.khachHangId }.distinct()
+        khachIds.forEach { khId ->
+            ThongBaoRealtimeHelper.gui(
+                taiKhoanId = khId,
+                loai = "DANG_GIAO",
+                tieuDe = if (deNghi.laGhepDaQuan) "Tài xế đã nhận đơn ghép ${deNghi.cacDon.size} quán" else "Tài xế đã nhận đơn #${deNghi.maHienThi}",
+                noiDung = if (deNghi.laGhepDaQuan) {
+                    "$tenTaiXe đang đi lấy món lần lượt tại ${deNghi.tenCacQuanTomTat} cho bạn."
+                } else {
+                    "$tenTaiXe đang đến ${deNghi.tenQuan} lấy món cho bạn."
+                },
+                maDich = deNghi.cacDon.first().ma,
+            )
+        }
+        deNghi.cacDon.forEach { don ->
+            ThongBaoRealtimeHelper.gui(
+                taiKhoanId = don.chuQuanId,
+                loai = "DANG_GIAO",
+                tieuDe = "Tài xế đang đến lấy đơn #${don.ma}",
+                noiDung = "$tenTaiXe đã nhận đơn #${don.ma} tại ${don.tenQuan.ifBlank { deNghi.tenQuan }} và đang tới quán.",
+                maDich = don.ma,
+            )
+        }
+
+        chuyenMoi?.maLuot ?: chuyenId
+    }
+
+    private suspend fun nhanChuyenDaQuanFallback(taiXeId: String, deNghi: DeNghiChuyen): String {
+        val dangCo = postgrest["chuyen_giao"].select {
+            filter {
+                eq("tai_xe_id", taiXeId)
+                isIn("buoc_giao", listOf("DEN_QUAN", "LAY_HANG", "GIAO_HANG"))
+            }
+            limit(1)
+        }.decodeList<ChuyenGiaoRow>().isNotEmpty()
+        check(!dangCo) { "TAI_XE_DANG_CO_CHUYEN" }
+
+        val donIds = deNghi.cacDon.map { it.ma }
+        val donKhaDung = postgrest["don_hang"].select {
+            filter {
+                isIn("id", donIds)
+                eq("trang_thai", "CHO_TAI_XE")
+            }
+        }.decodeList<DonHangRow>().filter { it.chuyenGiaoId == null && (it.taiXeId == null || it.taiXeId == taiXeId) }
+        check(donKhaDung.size == donIds.size) { "DON_KHONG_CON_KHA_DUNG" }
+
+        val bayGio = Instant.now().toString()
+        val chuyenId = "CH_${System.currentTimeMillis()}"
+        val quanDauId = deNghi.cacDon.first().quanId.ifBlank { donKhaDung.first().quanId }
+        val tongThuNhap = deNghi.cacDon.sumOf { it.thuNhapTaiXe }
+
+        postgrest["chuyen_giao"].insert(
+            InsertChuyenGiaoFallback(
+                id = chuyenId,
+                maHienThi = deNghi.maHienThi,
+                taiXeId = taiXeId,
+                quanId = quanDauId,
+                laChuyenGhep = deNghi.cacDon.size > 1,
+                duocAdminDieuPhoi = deNghi.duocAdminDieuPhoi,
+                buocGiao = "DEN_QUAN",
+                tongThuNhapTaiXe = tongThuNhap,
+                nhanLuc = bayGio,
+            )
+        )
+
+        deNghi.cacDon.forEachIndexed { idx, don ->
+            postgrest["don_hang"].update({
+                set("tai_xe_id", taiXeId)
+                set("chuyen_giao_id", chuyenId)
+                set("thu_tu_giao", idx + 1)
+                set("thu_nhap_tai_xe", don.thuNhapTaiXe)
+                set("trang_thai", "DA_NHAN_CHUYEN")
+                set("da_lay_hang", false)
+                set("da_thu_tien_mat", false)
+                set("cap_nhat_luc", bayGio)
+            }) {
+                filter { eq("id", don.ma) }
+            }
+        }
+
+        postgrest["tai_khoan"].update({
+            set("trang_thai_hoat_dong", "DANG_LAY_HANG")
+            set("dang_truc_tuyen", true)
+        }) {
+            filter { eq("id", taiXeId) }
+        }
+
+        ThongBaoRealtimeHelper.gui(
+            taiKhoanId = taiXeId,
+            loai = "DANG_GIAO",
+            tieuDe = "Đã nhận chuyến ghép #${deNghi.maHienThi}",
+            noiDung = "Bạn đã nhận chuyến ghép ${deNghi.tenCacQuanTomTat}. Hãy đến lần lượt các quán lấy món.",
+            maDich = chuyenId,
+        )
+        return chuyenId
     }
 
     suspend fun taiChuyenHienTai(taiXeId: String): ChuyenDangChay? = withContext(Dispatchers.IO) {
@@ -436,9 +592,10 @@ object KhoDuLieuDriverSupabase {
             order("thu_tu_giao", Order.ASCENDING)
         }.decodeList<DonHangRow>()
 
-        val quan = postgrest["quan_an"].select {
-            filter { eq("id", row.quanId) }
-        }.decodeSingleOrNull<QuanAnRow>() ?: QuanAnRow(id = row.quanId, tenQuan = "Quán FoodGo")
+        val tatCaQuanIds = (cacDonRow.map { it.quanId } + row.quanId).filter { it.isNotBlank() }.distinct()
+        val quanTheoId = taiQuanTheoIds(tatCaQuanIds)
+        val quanDau = quanTheoId[row.quanId] ?: quanTheoId.values.firstOrNull()
+            ?: QuanAnRow(id = row.quanId, tenQuan = "Quán FoodGo")
 
         val coBaoCao = postgrest["bao_cao_su_co"].select {
             filter {
@@ -449,17 +606,25 @@ object KhoDuLieuDriverSupabase {
         }.decodeList<BaoCaoSuCoRow>().isNotEmpty()
 
         val buoc = BuocGiaoHang.entries.firstOrNull { it.name == row.buocGiao } ?: BuocGiaoHang.DEN_QUAN
-        val cacDon = cacDonRow.map { it.toModel() }
+        val cacDon = cacDonRow.map { donRow ->
+            val quan = quanTheoId[donRow.quanId] ?: quanDau
+            donRow.toModel(quan = quan)
+        }
+        val cacQuanCuaChuyen = cacDon.map { it.quanId }.distinct().mapNotNull { quanTheoId[it] }
+            .ifEmpty { listOf(quanDau) }
+        val tenQuanGop = cacQuanCuaChuyen.joinToString(" + ") { it.tenQuan.ifBlank { "Quán FoodGo" } }
+        val diaChiQuanGop = cacQuanCuaChuyen.joinToString(" → ") { it.diaChi }
+
         val deNghi = DeNghiChuyen(
             ma = row.id,
             ghep = row.laChuyenGhep || cacDon.size > 1,
             hetHanLuc = 0L,
             maHienThi = row.maHienThi.ifBlank { cacDon.firstOrNull()?.ma ?: row.id },
-            tenQuan = quan.tenQuan.ifBlank { "Quán FoodGo" },
-            diaChiQuan = quan.diaChi,
-            soDienThoaiQuan = quan.soDienThoai.ifBlank { "0236000000" },
-            viDoQuan = quan.viDo,
-            kinhDoQuan = quan.kinhDo,
+            tenQuan = tenQuanGop,
+            diaChiQuan = diaChiQuanGop,
+            soDienThoaiQuan = quanDau.soDienThoai.ifBlank { "0236000000" },
+            viDoQuan = quanDau.viDo,
+            kinhDoQuan = quanDau.kinhDo,
             thuNhapDuKien = row.tongThuNhapTaiXe.takeIf { it > 0 } ?: cacDon.sumOf { it.thuNhapTaiXe },
             cacDon = cacDon,
             duocAdminDieuPhoi = row.duocAdminDieuPhoi,
@@ -490,12 +655,29 @@ object KhoDuLieuDriverSupabase {
         taiChuyenTheoMa(chuyen.maLuot)?.also { chuyenHienTaiCache = it } ?: chuyen.copy(buocGiao = BuocGiaoHang.LAY_HANG)
     }
 
-    suspend fun capNhatDaLayDon(donId: String, daLay: Boolean) = withContext(Dispatchers.IO) {
+    suspend fun capNhatDaLayDon(donId: String, daLay: Boolean, don: DonTrongDeNghi? = null) = withContext(Dispatchers.IO) {
         postgrest["don_hang"].update({
             set("da_lay_hang", daLay)
             set("cap_nhat_luc", Instant.now().toString())
         }) {
             filter { eq("id", donId) }
+        }
+        if (daLay && don != null) {
+            val tenQuan = don.tenQuan.ifBlank { "Quán FoodGo" }
+            ThongBaoRealtimeHelper.gui(
+                taiKhoanId = don.khachHangId,
+                loai = "DANG_GIAO",
+                tieuDe = "Tài xế đã lấy món tại $tenQuan",
+                noiDung = "Đơn #${don.ma} tại $tenQuan đã được tài xế nhận đủ món.",
+                maDich = don.ma,
+            )
+            ThongBaoRealtimeHelper.gui(
+                taiKhoanId = don.chuQuanId,
+                loai = "DANG_GIAO",
+                tieuDe = "Tài xế đã lấy đơn #${don.ma}",
+                noiDung = "Tài xế đã xác nhận nhận đủ món của đơn #${don.ma} tại $tenQuan.",
+                maDich = don.ma,
+            )
         }
     }
 
@@ -518,6 +700,20 @@ object KhoDuLieuDriverSupabase {
             set("trang_thai_hoat_dong", "DANG_GIAO")
         }) {
             filter { eq("id", taiXeId) }
+        }
+        val tenTaiXe = hoSoCache?.hoTen?.takeIf { it.isNotBlank() } ?: "Tài xế FoodGo"
+        chuyen.deNghi.cacDon.mapNotNull { it.khachHangId }.distinct().forEach { khId ->
+            ThongBaoRealtimeHelper.gui(
+                taiKhoanId = khId,
+                loai = "DANG_GIAO",
+                tieuDe = "Tài xế đang giao hàng tới bạn!",
+                noiDung = if (chuyen.deNghi.laGhepDaQuan) {
+                    "$tenTaiXe đã lấy đủ món tại ${chuyen.deNghi.tenCacQuanTomTat} và đang trên đường giao tới bạn."
+                } else {
+                    "$tenTaiXe đã lấy xong món và đang giao tới bạn."
+                },
+                maDich = chuyen.deNghi.cacDon.first().ma,
+            )
         }
         taiChuyenTheoMa(chuyen.maLuot)?.also { chuyenHienTaiCache = it } ?: chuyen.copy(buocGiao = BuocGiaoHang.GIAO_HANG)
     }
@@ -548,6 +744,53 @@ object KhoDuLieuDriverSupabase {
             function = "tai_xe_giao_don",
             parameters = params,
         ).decodeAs<Boolean>()
+
+        ThongBaoRealtimeHelper.gui(
+            taiKhoanId = don.chuQuanId,
+            loai = "HOAN_THANH",
+            tieuDe = "Đơn #${don.ma} đã giao thành công",
+            noiDung = "Tài xế đã giao đơn #${don.ma} cho khách ${don.tenKhach}.",
+            maDich = don.ma,
+        )
+
+        val capNhat = taiChuyenTheoMa(chuyen.maLuot) ?: chuyen
+        if (xongCaChuyen) {
+            chuyenHienTaiCache = null
+            chuyenVuaHoanThanhCache = capNhat
+        } else {
+            chuyenHienTaiCache = capNhat
+        }
+        capNhat to xongCaChuyen
+    }
+
+    /** Giao 1 lan toan bo cac don trong chuyen ghep da quan (cung 1 khach hang). */
+    suspend fun xacNhanGiaoTatCaChoMotKhach(
+        taiXeId: String,
+        chuyen: ChuyenDangChay,
+        daThuTienMat: Boolean,
+    ): Pair<ChuyenDangChay, Boolean> = withContext(Dispatchers.IO) {
+        val donChuaGiao = chuyen.deNghi.cacDon.filter { !it.daGiao }
+        var xongCaChuyen = false
+        donChuaGiao.forEach { don ->
+            val params = buildJsonObject {
+                put("p_tai_xe_id", taiXeId)
+                put("p_chuyen_giao_id", chuyen.maLuot)
+                put("p_don_hang_id", don.ma)
+                put("p_da_thu_tien_mat", if (don.daThanhToan) false else daThuTienMat)
+            }
+            xongCaChuyen = postgrest.rpc(
+                function = "tai_xe_giao_don",
+                parameters = params,
+            ).decodeAs<Boolean>()
+
+            ThongBaoRealtimeHelper.gui(
+                taiKhoanId = don.chuQuanId,
+                loai = "HOAN_THANH",
+                tieuDe = "Đơn ghép #${don.ma} đã giao thành công",
+                noiDung = "Tài xế đã giao đơn #${don.ma} (${don.tenQuan}) cho khách ${don.tenKhach}.",
+                maDich = don.ma,
+            )
+        }
 
         val capNhat = taiChuyenTheoMa(chuyen.maLuot) ?: chuyen
         if (xongCaChuyen) {
@@ -652,11 +895,16 @@ object KhoDuLieuDriverSupabase {
             order("thu_tu_giao", Order.ASCENDING)
         }.decodeList<DonHangRow>().groupBy { it.chuyenGiaoId.orEmpty() }
 
-        val quanTheoId = taiQuanTheoIds(cacChuyen.map { it.quanId }.distinct())
+        val allQuanIds = (cacChuyen.map { it.quanId } + cacDon.values.flatten().map { it.quanId }).distinct()
+        val quanTheoId = taiQuanTheoIds(allQuanIds)
 
         cacChuyen.map { chuyen ->
             val donCuaChuyen = cacDon[chuyen.id].orEmpty()
-            val quan = quanTheoId[chuyen.quanId]
+            val tenCacQuan = donCuaChuyen.mapNotNull { quanTheoId[it.quanId]?.tenQuan }
+                .filter { it.isNotBlank() }
+                .distinct()
+                .joinToString(" + ")
+                .ifBlank { quanTheoId[chuyen.quanId]?.tenQuan?.ifBlank { "Quán FoodGo" } ?: "Quán FoodGo" }
             val soDonDaGiao = donCuaChuyen.count { it.trangThai == "HOAN_THANH" }
             val trangThai = when (chuyen.buocGiao) {
                 "HOAN_THANH" -> TrangThaiLichSu.HOAN_THANH
@@ -676,7 +924,7 @@ object KhoDuLieuDriverSupabase {
             ChuyenLichSu(
                 maLuot = chuyen.id,
                 cacMaDon = donCuaChuyen.map { it.id },
-                tenQuan = quan?.tenQuan?.ifBlank { "Quán FoodGo" } ?: "Quán FoodGo",
+                tenQuan = tenCacQuan,
                 soDon = donCuaChuyen.size.coerceAtLeast(if (chuyen.laChuyenGhep) 2 else 1),
                 soDonDaGiao = soDonDaGiao,
                 thoiDiem = thoiDiem,
@@ -835,7 +1083,7 @@ object KhoDuLieuDriverSupabase {
         }.decodeList<QuanAnRow>().associateBy { it.id }
     }
 
-    private fun DonHangRow.toModel(thuNhapOverride: Int? = null): DonTrongDeNghi = DonTrongDeNghi(
+    private fun DonHangRow.toModel(quan: QuanAnRow? = null, thuNhapOverride: Int? = null): DonTrongDeNghi = DonTrongDeNghi(
         ma = id,
         tenKhach = tenKhach,
         diaChi = diaChiGiao,
@@ -847,13 +1095,21 @@ object KhoDuLieuDriverSupabase {
         soDienThoai = soDienThoaiKhach.ifBlank { "0903 555 777" },
         viDo = viDoGiao,
         kinhDo = kinhDoGiao,
-        ghiChu = ghiChu,
+        ghiChu = DonGhepHelper.loaiBoTheNhom(ghiChu),
         daLayHang = daLayHang,
         daGiao = trangThai == "HOAN_THANH",
         daThuTienMat = daThuTienMat,
         thuNhapTaiXe = thuNhapOverride ?: thuNhapTaiXe,
         giaoLuc = parseIsoMillis(giaoLuc),
         giamGia = giamGia,
+        quanId = quanId,
+        tenQuan = quan?.tenQuan?.ifBlank { "Quán FoodGo" }.orEmpty(),
+        diaChiQuan = quan?.diaChi.orEmpty(),
+        soDienThoaiQuan = quan?.soDienThoai?.ifBlank { "0236000000" } ?: "0236000000",
+        viDoQuan = quan?.viDo ?: 16.0718,
+        kinhDoQuan = quan?.kinhDo ?: 108.2215,
+        khachHangId = khachHangId,
+        chuQuanId = quan?.chuQuanId,
     )
 
     private fun laNgay(luc: Long, ngay: LocalDate): Boolean =

@@ -3,6 +3,8 @@ package com.ute.foodgo.chuquan
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.widget.EditText
 import android.widget.RadioGroup
@@ -29,6 +31,18 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
     private var danhSachQuan: List<QuanAn> = emptyList()
     private var danhSachDonCho: List<DonHang> = emptyList()
     private var dangCapNhatTrangThai = false
+    private val henGio = Handler(Looper.getMainLooper())
+    private var dangHienThi = false
+    private val nhipPolling = object : Runnable {
+        override fun run() {
+            if (dangHienThi) {
+                val tk = PhienDangNhap.layTaiKhoanHienTai(this@TrangChuChuQuanActivity)
+                if (tk != null) capNhatSoThongBao(tk.id)
+                if (quanAnHienTai != null) taiDonChoTrangChu()
+                henGio.postDelayed(this, 5_000L)
+            }
+        }
+    }
 
     private val prefs by lazy {
         getSharedPreferences("FoodGo_Quan", MODE_PRIVATE)
@@ -49,6 +63,19 @@ class TrangChuChuQuanActivity : AppCompatActivity() {
         binding.tvTenQuan.setOnClickListener {
             hienThiDanhSachChonQuan()
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        dangHienThi = true
+        henGio.removeCallbacks(nhipPolling)
+        henGio.postDelayed(nhipPolling, 5_000L)
+    }
+
+    override fun onStop() {
+        dangHienThi = false
+        henGio.removeCallbacks(nhipPolling)
+        super.onStop()
     }
 
     override fun onResume() {

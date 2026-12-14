@@ -106,12 +106,19 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
-                android:text="Thực đơn nổi bật"
+                android:text="Thực đơn của quán"
                 android:textColor="@color/text_primary"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
-            <!-- Món 1 -> ChiTietMonAnActivity -->
+            <!-- Thực đơn tải động từ Supabase -->
+            <LinearLayout
+                android:id="@+id/containerThucDon"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <!-- Món 1 -> fallback ẩn khi đã tải Supabase -->
             <LinearLayout
                 android:id="@+id/cardMon1"
                 android:layout_width="match_parent"
@@ -222,13 +229,30 @@
         </LinearLayout>
     </ScrollView>
 
-    <!-- Thanh nút xem giỏ hàng dưới đáy -> GioHangActivity -->
+    <!-- Khu vực nút FoodGoMore+ (Ghép thêm quán) & Thanh Giỏ hàng tổng hợp -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/white"
         android:elevation="8dp"
-        android:padding="12dp">
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingHorizontal="12dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="12dp">
+
+        <TextView
+            android:id="@+id/btnGhepThemQuan"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:layout_marginBottom="8dp"
+            android:gravity="center"
+            android:paddingHorizontal="18dp"
+            android:text="FoodGoMore +  •  Ghép thêm quán"
+            android:textColor="@color/white"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/btnXemGioHang"

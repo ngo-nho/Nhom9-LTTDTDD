@@ -1,7 +1,9 @@
 package com.ute.foodgo.chuquan
 
 import android.content.Context
+import com.ute.foodgo.common.DonGhepHelper
 import com.ute.foodgo.common.PhienDangNhap
+import com.ute.foodgo.common.ThongBaoRealtimeHelper
 import com.ute.foodgo.data.repository.ChiTietDonHangRepository
 import com.ute.foodgo.data.repository.ChuyenGiaoRepository
 import com.ute.foodgo.data.repository.DonHangRepository as DonHangSupabaseRepository
@@ -38,7 +40,8 @@ object DonHangRepository {
             val chuyenGiao = don.chuyenGiaoId
                 ?.takeIf { it.isNotBlank() }
                 ?.let { ChuyenGiaoRepository.getById(it) }
-            val laChuyenGhep = chuyenGiao?.laChuyenGhep == true
+            val laChuyenGhep = (chuyenGiao?.laChuyenGhep == true) || DonGhepHelper.laDonGhepDaQuan(don.ghiChu)
+            val ghiChuSach = DonGhepHelper.loaiBoTheNhom(don.ghiChu)
 
             val thoiDiem = when (don.trangThai) {
                 "HOAN_THANH" -> parseTimestamp(don.giaoLuc) ?: parseTimestamp(don.taoLuc)
@@ -55,7 +58,7 @@ object DonHangRepository {
                     MonDat(it.tenMon, it.soLuong, it.donGia.toLong())
                 },
                 ghiChu = buildString {
-                    if (don.ghiChu.isNotBlank()) append(don.ghiChu)
+                    if (ghiChuSach.isNotBlank()) append(ghiChuSach)
                     val ghiChuMon = chiTiet.filter { it.ghiChu.isNotBlank() }
                     if (ghiChuMon.isNotEmpty()) {
                         if (isNotEmpty()) append("\n")
@@ -114,6 +117,53 @@ object DonHangRepository {
         }
 
         DonHangSupabaseRepository.updateTrangThai(maDon, trangThaiDb)
+
+        val tenQuan = runCatching { QuanAnRepository.getById(quanId)?.tenQuan }.getOrNull()
+            ?.takeIf { it.isNotBlank() } ?: "Quán FoodGo"
+        val maNhomGhep = DonGhepHelper.tachMaNhomTuGhiChu(don.ghiChu)
+
+        when (trangThaiDb) {
+            "DANG_CHUAN_BI" -> {
+                ThongBaoRealtimeHelper.gui(
+                    taiKhoanId = don.khachHangId,
+                    loai = "DANG_GIAO",
+                    tieuDe = "$tenQuan đã xác nhận đơn #$maDon",
+                    noiDung = "Quán đang chuẩn bị món cho bạn" + if (maNhomGhep != null) " (Đơn ghép $maNhomGhep)." else ".",
+                    maDich = maDon,
+                )
+            }
+            "CHO_TAI_XE" -> {
+                ThongBaoRealtimeHelper.gui(
+                    taiKhoanId = don.khachHangId,
+                    loai = "DANG_GIAO",
+                    tieuDe = "Món tại $tenQuan đã sẵn sàng",
+                    noiDung = "Đơn #$maDon đã chuẩn bị xong và sẵn sàng giao cho tài xế.",
+                    maDich = maDon,
+                )
+                if (maNhomGhep == null) {
+                    ThongBaoRealtimeHelper.guiChoTaiXeDangTrucTuyen(
+                        loai = "DE_NGHI",
+                        tieuDe = "Đơn mới #$maDon tại $tenQuan",
+                        noiDung = "Quán đã làm xong món. Mở Trang chủ để nhận chuyến ngay!",
+                        maDich = "don_$maDon",
+                    )
+                } else {
+                    val cungNhom = runCatching {
+                        DonHangSupabaseRepository.getAll().filter {
+                            DonGhepHelper.tachMaNhomTuGhiChu(it.ghiChu) == maNhomGhep && it.trangThai != "DA_HUY"
+                        }
+                    }.getOrDefault(emptyList())
+                    if (cungNhom.isNotEmpty() && cungNhom.all { it.trangThai == "CHO_TAI_XE" }) {
+                        ThongBaoRealtimeHelper.guiChoTaiXeDangTrucTuyen(
+                            loai = "DE_NGHI",
+                            tieuDe = "Chuyến ghép đa quán ($maNhomGhep) đã sẵn sàng!",
+                            noiDung = "Cả ${cungNhom.size} quán đã làm xong món. Mở Trang chủ để nhận chuyến ghép ngay!",
+                            maDich = "ghep_$maNhomGhep",
+                        )
+                    }
+                }
+            }
+        }
         return true
     }
 
@@ -126,6 +176,15 @@ object DonHangRepository {
         }
         require(lyDo.isNotBlank()) { "Vui lòng nhập lý do từ chối đơn hàng." }
         DonHangSupabaseRepository.huyDonHang(maDon, lyDo.trim(), "CHU_QUAN")
+        val tenQuan = runCatching { QuanAnRepository.getById(quanId)?.tenQuan }.getOrNull()
+            ?.takeIf { it.isNotBlank() } ?: "Quán FoodGo"
+        ThongBaoRealtimeHelper.gui(
+            taiKhoanId = don.khachHangId,
+            loai = "HUY",
+            tieuDe = "$tenQuan đã từ chối đơn #$maDon",
+            noiDung = "Lý do: ${lyDo.trim()}",
+            maDich = maDon,
+        )
         return true
     }
 

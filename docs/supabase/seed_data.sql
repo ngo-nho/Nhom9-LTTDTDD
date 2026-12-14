@@ -109,8 +109,8 @@ on conflict (id) do nothing;
 
 -- 6. DON TEST CHO CAC ACTOR:
 --    - FG2000 (CHO_XAC_NHAN)  -> De Chu quan (Men) test bam Xac nhan -> San sang (CHO_TAI_XE)
---    - FG2001 (CHO_TAI_XE, HOA_TOC)         -> Don le hoa toc cho Tai xe (15.000d)
---    - FG2002 + FG2003 (CHO_TAI_XE, TIET_KIEM_GHEP, cung quan Pizza Fresh) -> Tu dong gom thanh Chuyen ghep 2 don (12.000d)
+--    - FG2001 (CHO_TAI_XE, HOA_TOC) -> Don le cho Tai xe (15.000d)
+--    - FG2002 (quan_01) + FG2003 (quan_02) (cung khach kh_01, [GHEP:GM2002]) -> Chuyen ghep da quan GrabMore (18.000d)
 delete from public.don_hang where id in ('FG2000', 'FG2001', 'FG2002', 'FG2003');
 
 insert into public.don_hang (
@@ -126,23 +126,23 @@ insert into public.don_hang (
      true, 'Ít hành, thêm nước mắm', '1× Cơm Tấm Sườn Nướng 45.000đ', 'CHO_XAC_NHAN', false, now() - interval '3 minutes'),
     ('FG2001', 'kh_01', 'quan_01', null, null, 1,
      'Võ Thị Lan', '0903555777', '45 Nguyễn Văn Linh, Hải Châu, Đà Nẵng', 16.0609, 108.2188,
-     80000, 20000, 0, 15000, 'HOA_TOC', 'TIEN_MAT', false, false,
+     80000, 20000, 0, 20000, 'HOA_TOC', 'TIEN_MAT', false, false,
      true, 'Gọi trước khi đến cổng', E'1× Phở Bò Gân 55.000đ\n1× Chả Giò Giòn 25.000đ', 'CHO_TAI_XE', false, now() - interval '2 minutes'),
-    ('FG2002', 'kh_01', 'quan_02', null, null, 1,
+    ('FG2002', 'kh_01', 'quan_01', null, null, 1,
      'Võ Thị Lan', '0903555777', '45 Nguyễn Văn Linh, Hải Châu, Đà Nẵng', 16.0609, 108.2188,
-     80000, 8000, 0, 6000, 'TIET_KIEM_GHEP', 'TIEN_MAT', false, false,
-     true, 'Không lấy muỗng nĩa nhựa', '1× Pizza Hải Sản 80.000đ', 'CHO_TAI_XE', false, now() - interval '1 minute'),
-    ('FG2003', 'kh_02', 'quan_02', null, null, 2,
-     'Nguyễn Văn Minh', '0903555778', '80 Trần Phú, Hải Châu, Đà Nẵng', 16.0686, 108.2242,
-     60000, 8000, 0, 6000, 'TIET_KIEM_GHEP', 'CHUYEN_KHOAN', true, false,
-     false, 'Giao tại sảnh văn phòng', '1× Pizza Phô Mai 60.000đ', 'CHO_TAI_XE', false, now() - interval '30 seconds');
+     45000, 9000, 0, 9000, 'TIET_KIEM_GHEP', 'TIEN_MAT', false, false,
+     true, '[GHEP:GM2002] Không lấy muỗng nĩa nhựa', '1× Cơm Tấm Sườn Nướng 45.000đ', 'CHO_TAI_XE', false, now() - interval '1 minute'),
+    ('FG2003', 'kh_01', 'quan_02', null, null, 2,
+     'Võ Thị Lan', '0903555777', '45 Nguyễn Văn Linh, Hải Châu, Đà Nẵng', 16.0609, 108.2188,
+     80000, 9000, 0, 9000, 'TIET_KIEM_GHEP', 'TIEN_MAT', false, false,
+     true, '[GHEP:GM2002] Không lấy muỗng nĩa nhựa', '1× Pizza Hải Sản 80.000đ', 'CHO_TAI_XE', false, now() - interval '30 seconds');
 
 insert into public.chi_tiet_don_hang (don_hang_id, mon_an_id, ten_mon, so_luong, don_gia, ghi_chu) values
     ('FG2000', 'mon_03', 'Cơm Tấm Sườn Nướng', 1, 45000, 'Ít hành'),
     ('FG2001', 'mon_01', 'Phở Bò Gân', 1, 55000, ''),
     ('FG2001', 'mon_02', 'Chả Giò Giòn', 1, 25000, ''),
-    ('FG2002', 'mon_04', 'Pizza Hải Sản', 1, 80000, 'Không lấy nhựa'),
-    ('FG2003', 'mon_05', 'Pizza Phô Mai', 1, 60000, '');
+    ('FG2002', 'mon_03', 'Cơm Tấm Sườn Nướng', 1, 45000, 'Không lấy nhựa'),
+    ('FG2003', 'mon_04', 'Pizza Hải Sản', 1, 80000, 'Không lấy nhựa');
 
 -- 7. Thong bao mau cho Tai xe & Khach hang
 insert into public.thong_bao (id, tai_khoan_id, loai, tieu_de, noi_dung, ma_dich, da_doc, tao_luc) values

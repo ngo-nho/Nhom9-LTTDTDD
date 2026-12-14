@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.imageview.ShapeableImageView
 import com.ute.foodgo.R
+import com.ute.foodgo.common.DonGhepHelper
 import com.ute.foodgo.common.PhienDangNhap
 import com.ute.foodgo.data.model.DonHang
 import com.ute.foodgo.data.repository.ChiTietDonHangRepository
@@ -232,8 +233,10 @@ class LichSuDonHangActivity : AppCompatActivity() {
             }
         }
 
+        val nhomGhep = DonGhepHelper.tachMaNhomTuGhiChu(don.ghiChu)
+        val nhanGhep = if (nhomGhep != null) " • Ghép đa quán ($nhomGhep)" else ""
         val tvTrangThai = TextView(this).apply {
-            text = "#${don.id} • $trangThaiText"
+            text = "#${don.id} • $trangThaiText$nhanGhep"
             textSize = 12f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(
@@ -285,6 +288,7 @@ class LichSuDonHangActivity : AppCompatActivity() {
         card.setOnClickListener {
             val intent = Intent(this, TheoDoiDonHangActivity::class.java).apply {
                 putExtra("MA_DON", don.id)
+                if (nhomGhep != null) putExtra("MA_NHOM_GHEP", nhomGhep)
                 putExtra("TEN_QUAN", item.tenQuan)
                 putExtra("TEN_MON", item.tenMon)
                 putExtra("SO_LUONG", item.soLuong)
